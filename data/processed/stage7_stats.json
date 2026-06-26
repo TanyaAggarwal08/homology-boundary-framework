@@ -1,0 +1,18 @@
+{
+  "attribute": "zoning",
+  "derived_from": "forest_filtration_step6",
+  "sharp_threshold": 0.88935,
+  "lower_breaks": [],
+  "n_regions": 36,
+  "n_regions_multi_block": 6,
+  "n_singleton_regions": 30,
+  "largest_region_blocks": 4196,
+  "n_blocks": 4236,
+  "n_sharp_edges": 646,
+  "n_inter_region_boundaries": 140,
+  "n_homogeneous_regions": 0,
+  "gradient_breakdown": {
+    "graded": 6,
+    "isolated": 30
+  }
+}

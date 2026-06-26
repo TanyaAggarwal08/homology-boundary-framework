@@ -1,0 +1,67 @@
+{
+  "attribute": "zoning",
+  "method": "forest_filtration_heuristic_breaks",
+  "threshold_mode": "gap",
+  "params": {
+    "noise_floor_pct": 1.0,
+    "break_dominance": 1.25,
+    "max_branches": 16,
+    "sharp_percentile": 95.0
+  },
+  "gap_dominance_ratio": 1.437,
+  "n_branches": 2,
+  "breaks": [
+    0.88935
+  ],
+  "sharp_threshold": 0.88935,
+  "noise_floor": 0.0,
+  "dominant_gaps": [
+    0.0287
+  ],
+  "top_gaps": [
+    0.0287,
+    0.01997,
+    0.01907,
+    0.01345,
+    0.0132,
+    0.01245,
+    0.01179,
+    0.01167,
+    0.01081,
+    0.01071,
+    0.01025,
+    0.0098,
+    0.00952,
+    0.0087,
+    0.00847
+  ],
+  "n_merges": 4235,
+  "n_edges": 9299,
+  "n_sharp": 646,
+  "n_gradual": 8653,
+  "pct_sharp": 6.95,
+  "branches": [
+    {
+      "branch": 1,
+      "birth": 0.0,
+      "death": 0.875,
+      "persistence": 0.875,
+      "n_merges": 4200,
+      "terminal_block_a": "BLK_02773",
+      "terminal_block_b": "BLK_02839",
+      "lat": 49.25932289862283,
+      "lon": -123.03020471067514
+    },
+    {
+      "branch": 2,
+      "birth": 0.8893518518518517,
+      "death": 1.0,
+      "persistence": 0.11064814814814827,
+      "n_merges": 35,
+      "terminal_block_a": "BLK_00115",
+      "terminal_block_b": "BLK_00270",
+      "lat": 49.285722010368346,
+      "lon": -123.05553473000292
+    }
+  ]
+}

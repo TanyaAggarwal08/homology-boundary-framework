@@ -1,0 +1,9 @@
+{
+  "weight_config": "Equal",
+  "n_nodes": 4308,
+  "n_edges": 9441,
+  "n_isolated_nodes": 35,
+  "mean_degree": 4.383008356545961,
+  "graph_connected": false,
+  "n_components": 36
+}

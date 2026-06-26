@@ -1,0 +1,12 @@
+{
+  "n_blocks": 4308,
+  "n_parcels_total": 226503,
+  "n_parcels_matched": 214593,
+  "n_parcels_unmatched": 11910,
+  "n_adjacency_pairs": 9561,
+  "n_crime_records": 37511,
+  "n_crime_geocoded": 33752,
+  "n_street_segments_mapped": 10513,
+  "mean_parcels_per_block": 50.4,
+  "blocks_with_zero_parcels": 51
+}

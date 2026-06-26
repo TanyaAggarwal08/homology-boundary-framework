@@ -1,0 +1,486 @@
+{
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/app.py": {
+    "mtime": 1780968848.3048058,
+    "hash": "42b05e331bbd7812aaa23064d5f5a519"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/pipeline/stage5_boundary_network.py": {
+    "mtime": 1781322959.9841616,
+    "hash": "c547796f810ddd56489eca422e6dc4a9"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/pipeline/config.py": {
+    "mtime": 1781161638.3794873,
+    "hash": "685e6ba4340093f7e626342ea65d8687"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/pipeline/stage1_attributes.py": {
+    "mtime": 1780948263.5914705,
+    "hash": "82f85ea816e3cfc993d176b1566ecf81"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/pipeline/stage4_crime_mapping.py": {
+    "mtime": 1781161855.117593,
+    "hash": "ac842c3347197b528a8f647f29a57734"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/pipeline/__init__.py": {
+    "mtime": 1780948150.8162122,
+    "hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/pipeline/stage2_sharpness.py": {
+    "mtime": 1780948263.593326,
+    "hash": "61d19adc91a72a9a34cb0fb88645c035"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/pipeline/stage0_data_prep.py": {
+    "mtime": 1781161683.2573876,
+    "hash": "460a4c6aaa4e2d0d0482f7aab0bf83a9"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/pipeline/stage3_graph.py": {
+    "mtime": 1781161750.6873262,
+    "hash": "6a5c5fc37ee61eb95f9e0c1257871b2e"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/pipeline/stage6_persistence.py": {
+    "mtime": 1781423569.377735,
+    "hash": "3bfc31a17aaa8ed4868e890f4aba594e"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/pipeline/run_store.py": {
+    "mtime": 1781162199.5626001,
+    "hash": "690f64c8471bd774a654210903eabfbd"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/Dashboard/app.py": {
+    "mtime": 1781542649.0272434,
+    "hash": "882d916e3243ba2d29bcd9311d81d131"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/pipeline/stage4_h0_persistence.py": {
+    "mtime": 1780941424.7886267,
+    "hash": "48ea2d4d97f72de2e974c7874de49352"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/pipeline/config.py": {
+    "mtime": 1780941424.7862973,
+    "hash": "0b71002e891ec688c8a710b17577d5f2"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/pipeline/stage7_classify.py": {
+    "mtime": 1780941424.7891734,
+    "hash": "7cc4fead909e0719d08c0832f26f11ac"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/pipeline/stage1_attributes.py": {
+    "mtime": 1780941424.7880173,
+    "hash": "82f85ea816e3cfc993d176b1566ecf81"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/pipeline/stage5_threshold.py": {
+    "mtime": 1780941424.7887738,
+    "hash": "e5e97f4ef9fe43ed15cbae968b66d8a9"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/pipeline/export_run_figures.py": {
+    "mtime": 1780941424.7865925,
+    "hash": "d5e5e2dee226dfcf59e106b9f87d7036"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/pipeline/__init__.py": {
+    "mtime": 1780941424.7803247,
+    "hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/pipeline/stage2_sharpness.py": {
+    "mtime": 1780941424.7882013,
+    "hash": "61d19adc91a72a9a34cb0fb88645c035"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/pipeline/stage12_sensitivity.py": {
+    "mtime": 1780941424.7878115,
+    "hash": "83d419aacad9ce5180658a244fcb79e8"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/pipeline/stage6_h1_persistence.py": {
+    "mtime": 1780941424.7889886,
+    "hash": "72baa377479d352490d54ad201ef12a7"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/pipeline/stage0_data_prep.py": {
+    "mtime": 1780941424.7869077,
+    "hash": "d83dbb9bc4a337693d9c532dc3923b19"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/pipeline/stage3_graph.py": {
+    "mtime": 1780941424.788388,
+    "hash": "4b310348f4f86570adef97734e01e9b2"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/pipeline/stage11_null_model.py": {
+    "mtime": 1780941424.7875967,
+    "hash": "285164b94a8d7d549878de77d5f7dc75"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/pipeline/stage8_crime_mapping.py": {
+    "mtime": 1780941424.7893696,
+    "hash": "3b83beae9807dfbb698a9e0585c3036c"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/pipeline/stage10_permutation.py": {
+    "mtime": 1780941424.7872329,
+    "hash": "89beb67c9132fca1875ed7549d7fb0e6"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/pipeline/run_store.py": {
+    "mtime": 1780941424.7867348,
+    "hash": "14ee6e91a8570a79af0b046ee18429f9"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/pipeline/stage9_ratio.py": {
+    "mtime": 1780941424.7895596,
+    "hash": "7ef49f0bed2aef676e24d3604e73479a"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/Dashboard/app.py": {
+    "mtime": 1780941423.6331627,
+    "hash": "a2af55ec086094f7c577297c19b46846"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/requirements.txt": {
+    "mtime": 1780948483.2393832,
+    "hash": "76f158204c0b95907ab9c4f780b390c9"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/README.md": {
+    "mtime": 1781162229.7323189,
+    "hash": "12351f33862f3e1df4f1ca39bc486df6"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/DOCUMENTATION.md": {
+    "mtime": 1781424406.03023,
+    "hash": "5de5830d49a74e1bf4a3e1406314bc52"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/data/processed/external_maps/osm_map_latest.html": {
+    "mtime": 1781162389.872888,
+    "hash": "a94ec9c69685a564001284c2e27f19a3"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/METHODOLOGY_AND_RESULTS.md": {
+    "mtime": 1780941423.6333818,
+    "hash": "64f25037f3a8fd17a98f8c7590921400"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/requirements.txt": {
+    "mtime": 1780941424.789694,
+    "hash": "a4dc91eafed607255a4132d3422c5758"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/README.md": {
+    "mtime": 1780941423.6335793,
+    "hash": "5a1ac2c2494747ae3a9929ad7acc99e5"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Equal_200m_Break_and_Enter_20260406_061313_ce56231e.html": {
+    "mtime": 1780941424.792562,
+    "hash": "cbb4fc7031cd4956969cba4d5ed86598"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Value_Only_250m_Break_and_Enter_20260405_065038_d9987026.html": {
+    "mtime": 1780941424.806025,
+    "hash": "e547e7ee2553b1a6d390acc352ab6d58"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Equal_250m_Break_and_Enter_20260405_154032_86321582.html": {
+    "mtime": 1780941424.7963095,
+    "hash": "56dca67dd1bf1bc0e2495a5b115878b5"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Equal_200m_Break_and_Enter_20260406_070204_20264555.html": {
+    "mtime": 1780941424.7937217,
+    "hash": "858000ddf57c1a551086ca980563fc44"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Equal_400m_Break_and_Enter_20260405_065038_d9987026.html": {
+    "mtime": 1780941424.8047976,
+    "hash": "aac8573d07b6dba287293950edc35484"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Equal_400m_Break_and_Enter_20260406_071718_86321582.html": {
+    "mtime": 1780941424.8057585,
+    "hash": "1b549ddafffef9d135ee6d346440d730"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Equal_250m_Break_and_Enter_20260409_022428_c774b458.html": {
+    "mtime": 1780941424.802283,
+    "hash": "c76dce5ba514e5022d92a123a18784fd"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Equal_250m_Break_and_Enter_20260406_072014_197cfa87.html": {
+    "mtime": 1780941424.7993305,
+    "hash": "bf4d0b17cb5b238356254112be93a008"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Equal_400m_Break_and_Enter_20260405_154032_86321582.html": {
+    "mtime": 1780941424.8052988,
+    "hash": "d5645f794f46004c942ad7501b93df34"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Equal_250m_Break_and_Enter_20260409_023017_c774b458.html": {
+    "mtime": 1780941424.8025239,
+    "hash": "f3f794b57a1ffc9654b102c8aab2854a"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Equal_200m_Break_and_Enter_latest.html": {
+    "mtime": 1780941424.7944665,
+    "hash": "13a48c30e2235992ceb6efa19ff84fd3"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Equal_250m_Break_and_Enter_20260406_061313_ce56231e.html": {
+    "mtime": 1780941424.7968369,
+    "hash": "b39fbf4c75dffc2964c99de91bca0e59"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Equal_250m_Break_and_Enter_20260409_031520_c774b458.html": {
+    "mtime": 1780941424.8031988,
+    "hash": "7a1204da707dc837817bc425d6ee43f0"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Value_Only_250m_Break_and_Enter_20260406_071854_a7a71c6c.html": {
+    "mtime": 1780941424.8071413,
+    "hash": "edcf474211583bf0c6bc3af6d439215c"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Age_Only_250m_Break_and_Enter_20260405_130952_a7a71c6c.html": {
+    "mtime": 1780941424.7904658,
+    "hash": "9ce82923e799796e06c3fd9901ce7922"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Equal_200m_Break_and_Enter_20260406_071718_86321582.html": {
+    "mtime": 1780941424.7939804,
+    "hash": "a2ea97574417833398aa584450b17fb1"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Equal_250m_Break_and_Enter_20260405_133401_197cfa87.html": {
+    "mtime": 1780941424.7957244,
+    "hash": "1f37d90fff89383faa30152a5c231ba6"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Equal_250m_Break_and_Enter_20260405_151327_c774b458.html": {
+    "mtime": 1780941424.795992,
+    "hash": "29cf1cd68e4146cd0c5742fda4640297"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Value_Only_250m_Break_and_Enter_20260406_071758_20264555.html": {
+    "mtime": 1780941424.8068762,
+    "hash": "f00810c1ebce6e76c30081ca672fa1ee"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Equal_250m_Break_and_Enter_20260409_023522_c774b458.html": {
+    "mtime": 1780941424.802742,
+    "hash": "2a097681d54bfc8c442d57653f838bdb"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Equal_250m_Break_and_Enter_20260406_071440_c774b458.html": {
+    "mtime": 1780941424.799043,
+    "hash": "0d7bb775b37b569e2e7bcca5c6eeaf40"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Equal_200m_Break_and_Enter_20260406_064425_741af305.html": {
+    "mtime": 1780941424.7934582,
+    "hash": "09410417a420bfe84f4f96d04f314509"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Zone_Only_250m_Break_and_Enter_20260406_071938_58622f62.html": {
+    "mtime": 1780941424.8082278,
+    "hash": "7dd7b0fce8865e6a8fef24aab0802c15"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Equal_250m_Break_and_Enter_20260406_074403_c774b458.html": {
+    "mtime": 1780941424.8009386,
+    "hash": "9c839593cee7766ce1cd3414b61c1f98"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Equal_250m_Break_and_Enter_20260408_212333_c774b458.html": {
+    "mtime": 1780941424.8018548,
+    "hash": "4571d3dfc9b3ac64c42b5f6fdab6174b"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Equal_400m_Break_and_Enter_20260406_071622_27c2fecd.html": {
+    "mtime": 1780941424.805544,
+    "hash": "a622d23d8cbb9856669d028f834ada49"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Equal_250m_Break_and_Enter_20260406_100538_c774b458.html": {
+    "mtime": 1780941424.8014028,
+    "hash": "ae2ebe50ea34fbc62315b8daa56fcce8"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Equal_230m_Break_and_Enter_20260405_151327_c774b458.html": {
+    "mtime": 1780941424.7947483,
+    "hash": "0f2ab7cdaafecd3c982d8314b57b3c77"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Equal_250m_Break_and_Enter_20260406_064331_74ea9a81.html": {
+    "mtime": 1780941424.7984064,
+    "hash": "90d9fe14bf33122b452f0af05ec0cd7d"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Equal_250m_Break_and_Enter_20260406_064425_741af305.html": {
+    "mtime": 1780941424.7987535,
+    "hash": "97e8f5df980e12e463e8d6dc22e69f18"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Equal_200m_Break_and_Enter_20260406_071758_20264555.html": {
+    "mtime": 1780941424.794208,
+    "hash": "41da025872d72ba7793627d4b30e89a4"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Equal_200m_Break_and_Enter_20260406_055831_20264555.html": {
+    "mtime": 1780941424.7920954,
+    "hash": "9b548540a8b7d38c74207d5bac9ac502"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Age_Only_250m_Break_and_Enter_20260406_071938_58622f62.html": {
+    "mtime": 1780941424.7915316,
+    "hash": "77cfcf8db8e154048914e363cf371ef1"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Equal_250m_Break_and_Enter_20260406_072505_b19a2f31.html": {
+    "mtime": 1780941424.8002388,
+    "hash": "5382009031d031aef7687e32f23504c5"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Value_Only_250m_Break_and_Enter_20260405_130302_a7a71c6c.html": {
+    "mtime": 1780941424.8063068,
+    "hash": "436f7faf429555dac1821d735eed65a2"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Equal_250m_Break_and_Enter_20260406_101825_c774b458.html": {
+    "mtime": 1780941424.8016188,
+    "hash": "e2ba6fad07655c307a1cc4058cb1e197"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Zone_Only_250m_Break_and_Enter_20260405_132227_58622f62.html": {
+    "mtime": 1780941424.8074121,
+    "hash": "b25db0ab38d574cee589e41dfb6abc10"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Equal_300m_Break_and_Enter_20260406_071530_510ae7c7.html": {
+    "mtime": 1780941424.803873,
+    "hash": "43e65b01737f12da9764167b82389620"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Equal_200m_Break_and_Enter_20260406_061755_13e9e613.html": {
+    "mtime": 1780941424.792896,
+    "hash": "f336cd4b04072797e41b1a053072d706"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Equal_250m_Break_and_Enter_20260406_072200_c774b458.html": {
+    "mtime": 1780941424.7995622,
+    "hash": "8320cb974f401946e70e2494e99bcc8f"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Equal_250m_Break_and_Enter_20260406_081018_c774b458.html": {
+    "mtime": 1780941424.8011653,
+    "hash": "c9d01a9028a10a4047ba603eae71acf4"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Age_Only_250m_Break_and_Enter_20260405_132227_58622f62.html": {
+    "mtime": 1780941424.7910504,
+    "hash": "0abdb548aad8b22824d73c4ee80487e4"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Equal_250m_Break_and_Enter_20260406_072307_bfc454b5.html": {
+    "mtime": 1780941424.7997763,
+    "hash": "5df252b48accafcaaeb3c07cae22f45d"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Equal_350m_Break_and_Enter_20260406_071530_510ae7c7.html": {
+    "mtime": 1780941424.8040924,
+    "hash": "92ff3ccf89b51a5d306d2d9b2bdbd6a3"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Equal_250m_Break_and_Enter_20260406_061755_13e9e613.html": {
+    "mtime": 1780941424.7970583,
+    "hash": "61ea22399b65820d1af270e473057ac5"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Zone_Only_250m_Break_and_Enter_20260405_132743_197cfa87.html": {
+    "mtime": 1780941424.8076704,
+    "hash": "5c99cafe09144db3b81126840efa7020"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Equal_400m_Break_and_Enter_20260405_153453_57bd1fd8.html": {
+    "mtime": 1780941424.8050563,
+    "hash": "9182fb843000636ed30dfbba1f289acb"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Equal_250m_Break_and_Enter_20260406_072552_741af305.html": {
+    "mtime": 1780941424.8004668,
+    "hash": "73063ad1bee56e7fdd9fd0bbfb1994ab"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Equal_250m_Break_and_Enter_latest.html": {
+    "mtime": 1780941424.8034227,
+    "hash": "7b500df9ac329318142081a5197ff05e"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Equal_230m_Break_and_Enter_latest.html": {
+    "mtime": 1780941424.7955065,
+    "hash": "d4bc68c4388e34e65d16dcce4d71693e"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Equal_230m_Break_and_Enter_20260405_152755_57bd1fd8.html": {
+    "mtime": 1780941424.7950306,
+    "hash": "c094232a80ac278cf59ab94c7aa5e3cf"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Zone_Only_250m_Break_and_Enter_20260405_133401_197cfa87.html": {
+    "mtime": 1780941424.8079586,
+    "hash": "1f6b18a08d14a0a14d5fa6519cf0bd71"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Equal_200m_Break_and_Enter_20260406_061032_3cd7e277.html": {
+    "mtime": 1780941424.7923145,
+    "hash": "bb7f665a59a6cd128d08f3106af73aa4"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Equal_200m_Break_and_Enter_20260406_054720_c774b458.html": {
+    "mtime": 1780941424.791826,
+    "hash": "b98348c0499b59d6a5777d3942bd53f3"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Equal_200m_Break_and_Enter_20260406_063847_0dfe5b65.html": {
+    "mtime": 1780941424.7931917,
+    "hash": "8acb20188c8465bf1cd50d9699728137"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Equal_250m_Break_and_Enter_20260409_024759_c774b458.html": {
+    "mtime": 1780941424.802974,
+    "hash": "50fb699902400b19d9e6a6193dcdb4cf"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Age_Only_250m_Break_and_Enter_20260405_131814_58622f62.html": {
+    "mtime": 1780941424.7907858,
+    "hash": "ea841b6e0a3e458b7a9f44940279fee4"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Equal_250m_Break_and_Enter_20260406_064216_9f16062b.html": {
+    "mtime": 1780941424.7980752,
+    "hash": "edde8561917516ebd0bfbfe5b462bf07"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Equal_300m_Break_and_Enter_20260406_071440_c774b458.html": {
+    "mtime": 1780941424.8036492,
+    "hash": "e30f8132bb36621bc4fa7a6e27058e92"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Age_Only_250m_Break_and_Enter_20260406_071854_a7a71c6c.html": {
+    "mtime": 1780941424.791298,
+    "hash": "782fee53f937f0daf822a88dc21a94f7"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Equal_250m_Break_and_Enter_20260406_064053_bfc454b5.html": {
+    "mtime": 1780941424.7977505,
+    "hash": "656509ca73f991ff2b944c17083f6077"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Equal_250m_Break_and_Enter_20260406_072407_9f16062b.html": {
+    "mtime": 1780941424.7999988,
+    "hash": "f1912a07cdc581c3d4d5d8c5d1f5ca20"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Equal_350m_Break_and_Enter_20260406_071622_27c2fecd.html": {
+    "mtime": 1780941424.804319,
+    "hash": "b1469fe37aae5161805a9082a881f2a1"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Equal_250m_Break_and_Enter_20260406_054720_c774b458.html": {
+    "mtime": 1780941424.7965968,
+    "hash": "d29aaf8066c3460ac00a267fdb2e2e1c"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Value_Only_250m_Break_and_Enter_20260405_130952_a7a71c6c.html": {
+    "mtime": 1780941424.8065805,
+    "hash": "bcf7219c209f44b277614300d605f056"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Equal_250m_Break_and_Enter_20260406_072707_74ea9a81.html": {
+    "mtime": 1780941424.800717,
+    "hash": "712eced6fdf4e04cfda11859f8bdea23"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Equal_230m_Break_and_Enter_20260405_153453_57bd1fd8.html": {
+    "mtime": 1780941424.7952793,
+    "hash": "04d5b6a3fb4e6f4112850e9e7b25a419"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Equal_250m_Break_and_Enter_20260408_232653_c774b458.html": {
+    "mtime": 1780941424.8020732,
+    "hash": "c4aece959b275211a39b83c1ca663dba"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/results/betti_curve_Equal_250m_Break_and_Enter_20260406_063847_0dfe5b65.html": {
+    "mtime": 1780941424.7973623,
+    "hash": "bc159e0b991d3b6d581fd376716feeba"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/data/processed/paper_numbers.txt": {
+    "mtime": 1780941424.7504168,
+    "hash": "ebcdf445039d9eb2757e24208ee60ace"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/data/processed/external_maps/osm_map_20260405_054944_524f9cdf.html": {
+    "mtime": 1780941423.6423512,
+    "hash": "e54f7610595308890ff24374ff19896f"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/data/processed/external_maps/osm_map_20260408_232653_c774b458.html": {
+    "mtime": 1780941423.6839688,
+    "hash": "d3436541d4adfbb954fe068d4541b678"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/data/processed/external_maps/osm_map_20260409_024759_c774b458.html": {
+    "mtime": 1780941423.716586,
+    "hash": "f4a130407c646b5bc3730b6c0fb01427"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/data/processed/external_maps/osm_map_20260406_061032_3cd7e277.html": {
+    "mtime": 1780941423.655797,
+    "hash": "befe0d535a3d535afcb025d426ad294c"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/data/processed/external_maps/osm_map_20260406_055831_20264555.html": {
+    "mtime": 1780941423.6504567,
+    "hash": "e26907863cfbc54d9c57bacb9936e121"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/data/processed/external_maps/osm_map_20260406_074403_c774b458.html": {
+    "mtime": 1780941423.6678882,
+    "hash": "b7cf2deb3281aebecb762f69c9ceea15"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/data/processed/external_maps/osm_map_20260409_023522_c774b458.html": {
+    "mtime": 1780941423.7061465,
+    "hash": "8c7eeeb79bb98b90a719109da6aa84b5"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/data/processed/external_maps/osm_map_20260408_212333_c774b458.html": {
+    "mtime": 1780941423.6710174,
+    "hash": "d1523ca3a1015b6fbdfc68c28f4356c0"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/data/processed/external_maps/osm_map_20260404_174517_49449224.html": {
+    "mtime": 1780941423.639425,
+    "hash": "99f2fd6c6e5a56ba09d130eda2fbce7f"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/data/processed/external_maps/osm_map_20260409_022428_c774b458.html": {
+    "mtime": 1780941423.6948764,
+    "hash": "a1c4b202b425cd51da9206af07f4e390"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/data/processed/external_maps/osm_map_20260409_023017_c774b458.html": {
+    "mtime": 1780941423.7015615,
+    "hash": "886880b2717c2014530db5348f6e835f"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/data/processed/external_maps/osm_map_20260405_154032_86321582.html": {
+    "mtime": 1780941423.6472335,
+    "hash": "077d71d66ba639aa9e0366cc07baba1d"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/data/processed/external_maps/osm_map_20260409_031520_c774b458.html": {
+    "mtime": 1780941423.7294307,
+    "hash": "9b9593899a0fafc97632a654c66539e1"
+  },
+  "/Users/tanyaaggarwal/Desktop/criminology_2026/research_code/actual_code/Vancouver-Crime-Research/data/processed/external_maps/osm_map_20260406_061313_ce56231e.html": {
+    "mtime": 1780941423.6604352,
+    "hash": "3afd3d2df05c07d118b1276b5e8f2c50"
+  }
+}

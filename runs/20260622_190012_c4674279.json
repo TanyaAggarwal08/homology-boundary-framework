@@ -1,0 +1,172 @@
+{
+  "run_id": "20260622_190012_c4674279",
+  "timestamp": "2026-06-22T19:00:12.843569+00:00",
+  "params": {
+    "outlier_sd_trim": 1.3,
+    "weight_config_name": "Value Only",
+    "alpha": null,
+    "beta": null,
+    "gamma": null,
+    "boundary_attribute": "value",
+    "value_transform": "log",
+    "threshold_mode": "gap",
+    "sharp_percentile": 93.0,
+    "noise_floor_pct": 10.0,
+    "break_dominance": 2.0,
+    "max_branches": 12,
+    "crime_type": "Break and Enter",
+    "use_fallback_matches": true
+  },
+  "results": {
+    "stage0": {
+      "skipped": true
+    },
+    "stage1": {
+      "n_blocks": 4257,
+      "n_parcels_total": 214593,
+      "mean_trim_rate_pct": 15.73,
+      "n_blocks_high_trim": 940,
+      "v_global_min": 0.0,
+      "v_global_max": 1044356000.0,
+      "a_global_min": 0.0,
+      "a_global_max": 208.23,
+      "n_zoning_categories": 5,
+      "zoning_categories": [
+        "commercial",
+        "industrial",
+        "institutional",
+        "mixed",
+        "residential"
+      ]
+    },
+    "stage2": {
+      "Value Only": {
+        "weight_config": "Value Only",
+        "alpha": 1.0,
+        "beta": 0.0,
+        "gamma": 0.0,
+        "n_adjacent_pairs": 9369,
+        "sharpness_min": 4.7354106699889695e-08,
+        "sharpness_max": 0.9990674699687336,
+        "sharpness_mean": 0.006958625228473619,
+        "sharpness_median": 0.00034335686249269994,
+        "sharpness_p75": 0.0010858114904509497,
+        "sharpness_p90": 0.007177836472717736,
+        "sharpness_p95": 0.036417188924029856,
+        "w_max_theoretical": 1.0
+      }
+    },
+    "stage3": {
+      "weight_config": "Value Only",
+      "n_nodes": 4308,
+      "n_edges": 9369,
+      "n_isolated_nodes": 54,
+      "mean_degree": 4.3495821727019495,
+      "graph_connected": false,
+      "n_components": 55
+    },
+    "stage4": {
+      "crime_type": "Break and Enter",
+      "total_input_crimes": 4872,
+      "direct_matches": 0,
+      "proximity_tiebreak": 0,
+      "fallback_spatial": 4872,
+      "unmatched": 0,
+      "direct_match_rate_pct": 0.0,
+      "total_matched": 4872,
+      "n_graph_edges": 9379,
+      "total_crimes_on_edges": 4461
+    },
+    "stage5": {
+      "attribute": "value",
+      "value_transform": "log",
+      "n_edges": 9299,
+      "n_skipped_missing_attrs": 262,
+      "boundary_strength_min": 1.4311846560518437e-06,
+      "boundary_strength_mean": 0.028544125247626832,
+      "boundary_strength_median": 0.008624749062866184,
+      "boundary_strength_max": 0.9273458963841419
+    },
+    "stage6": {
+      "attribute": "value",
+      "method": "forest_filtration_heuristic_breaks",
+      "threshold_mode": "gap",
+      "params": {
+        "noise_floor_pct": 10.0,
+        "break_dominance": 2.0,
+        "max_branches": 12,
+        "sharp_percentile": 93.0
+      },
+      "gap_dominance_ratio": 16.174,
+      "n_branches": 2,
+      "breaks": [
+        0.47247
+      ],
+      "sharp_threshold": 0.47247,
+      "noise_floor": 0.00049,
+      "dominant_gaps": [
+        0.42877
+      ],
+      "top_gaps": [
+        0.42877,
+        0.02651,
+        0.00986,
+        0.00892,
+        0.00649,
+        0.00631,
+        0.00575,
+        0.00515,
+        0.00351,
+        0.0035,
+        0.00321
+      ],
+      "n_merges": 4235,
+      "n_edges": 9299,
+      "n_sharp": 6,
+      "n_gradual": 9293,
+      "pct_sharp": 0.06,
+      "branches": [
+        {
+          "branch": 1,
+          "birth": 0.0,
+          "death": 0.2580809629584186,
+          "persistence": 0.2580809629584186,
+          "n_merges": 4234,
+          "terminal_block_a": "BLK_00131",
+          "terminal_block_b": "BLK_04189",
+          "lat": 49.27816884550433,
+          "lon": -123.10982055858237
+        },
+        {
+          "branch": 2,
+          "birth": 0.4724681068655566,
+          "death": 0.6868552507726947,
+          "persistence": 0.2143871439071381,
+          "n_merges": 1,
+          "terminal_block_a": "BLK_02613",
+          "terminal_block_b": "BLK_02700",
+          "lat": 49.25728427755179,
+          "lon": -123.05361535856764
+        }
+      ]
+    },
+    "stage7": {
+      "attribute": "value",
+      "derived_from": "forest_filtration_step6",
+      "sharp_threshold": 0.47247,
+      "lower_breaks": [],
+      "n_regions": 2,
+      "n_regions_multi_block": 1,
+      "n_singleton_regions": 1,
+      "largest_region_blocks": 4235,
+      "n_blocks": 4236,
+      "n_sharp_edges": 6,
+      "n_inter_region_boundaries": 6,
+      "n_homogeneous_regions": 0,
+      "gradient_breakdown": {
+        "graded": 1,
+        "isolated": 1
+      }
+    }
+  }
+}

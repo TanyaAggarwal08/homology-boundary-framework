@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(PYTHONPATH=. /opt/anaconda3/bin/python /tmp/regen_segs.py)",
+      "Bash(rm -f data/processed/graph_*m.csv data/processed/stage3_stats_*m.json data/processed/*_200m_*.csv data/processed/*_200m_*.json data/processed/external_maps/*.html)",
+      "Bash(PYTHONPATH=. /opt/anaconda3/bin/python /tmp/run_eps_free.py)",
+      "Bash(PYTHONPATH=. /opt/anaconda3/bin/python -c \"from pipeline import config as c; print\\('REGION_NAME =', c.REGION_NAME\\)\")",
+      "Bash(/opt/anaconda3/bin/python -c ' *)",
+      "Bash(PYTHONPATH=. /opt/anaconda3/bin/python /tmp/test_gap.py)",
+      "Bash(PYTHONPATH=. /opt/anaconda3/bin/python -m streamlit run Dashboard/app.py --server.headless true --server.port 8609)",
+      "Bash(pkill -f \"port 8609\")",
+      "Bash(PYTHONPATH=. /opt/anaconda3/bin/python /tmp/test_gap2.py)",
+      "Bash(PYTHONPATH=. /opt/anaconda3/bin/python /tmp/bins.py)",
+      "Bash(PYTHONPATH=. /opt/anaconda3/bin/python -m streamlit run Dashboard/app.py --server.headless true --server.port 8611)",
+      "Bash(pkill -f \"port 8611\")",
+      "Bash(PYTHONPATH=. /opt/anaconda3/bin/python -c ' *)",
+      "Bash(PYTHONPATH=. /opt/anaconda3/bin/python -m streamlit run Dashboard/app.py --server.headless true --server.port 8613)",
+      "Bash(pkill -f \"port 8613\")",
+      "Bash(PYTHONPATH=. /opt/anaconda3/bin/python /tmp/run_s5.py)"
+    ]
+  }
+}

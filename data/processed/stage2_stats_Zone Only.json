@@ -1,0 +1,15 @@
+{
+  "weight_config": "Zone Only",
+  "alpha": 0.0,
+  "beta": 0.0,
+  "gamma": 1.0,
+  "n_adjacent_pairs": 9369,
+  "sharpness_min": 0.0,
+  "sharpness_max": 1.4142135623730951,
+  "sharpness_mean": 0.24949696778788147,
+  "sharpness_median": 0.0,
+  "sharpness_p75": 0.309378249574379,
+  "sharpness_p90": 1.0611455997760608,
+  "sharpness_p95": 1.3010764773832475,
+  "w_max_theoretical": 1.4142135623730951
+}
