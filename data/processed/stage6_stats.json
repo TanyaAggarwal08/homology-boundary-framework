@@ -1,11 +1,11 @@
 {
   "attribute": "zoning",
   "method": "forest_filtration_heuristic_breaks",
-  "threshold_mode": "gap",
+  "threshold_mode": "single_gap",
   "params": {
-    "noise_floor_pct": 1.0,
-    "break_dominance": 1.25,
-    "max_branches": 16,
+    "noise_floor_pct": 10.0,
+    "break_dominance": 2.0,
+    "max_branches": 6,
     "sharp_percentile": 95.0
   },
   "gap_dominance_ratio": 1.437,
@@ -28,12 +28,7 @@
     0.01179,
     0.01167,
     0.01081,
-    0.01071,
-    0.01025,
-    0.0098,
-    0.00952,
-    0.0087,
-    0.00847
+    0.01071
   ],
   "n_merges": 4235,
   "n_edges": 9299,

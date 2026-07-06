@@ -152,7 +152,12 @@ def run() -> dict:
         bnd_rows.append({"block_a": r.block_a, "block_b": r.block_b,
                          "region_a": ra, "region_b": rb,
                          "boundary_strength": float(r.boundary_strength),
-                         "inter_region": ra != rb, "lat": lat, "lon": lon})
+                         "inter_region": ra != rb,
+                         # Scale-test class: a between-region border is a REGIONAL WALL
+                         # (W_region); a sharp border inside one region is an INTERNAL
+                         # SHARP edge (W_local \ W_region) — the scale-test increment.
+                         "wall_class": "regional_wall" if ra != rb else "internal_sharp",
+                         "lat": lat, "lon": lon})
     bnd_df = pd.DataFrame(bnd_rows)
     bnd_df.to_csv(PROCESSED_DIR / "region_boundaries.csv", index=False)
 
@@ -184,6 +189,8 @@ def run() -> dict:
 
     # ── stats ──
     n_inter = int(bnd_df["inter_region"].sum()) if len(bnd_df) else 0
+    n_local_sharp = int(len(sharp))                 # W_local  = every sharp border (d ≥ τ)
+    n_internal_sharp = n_local_sharp - n_inter      # W_local \ W_region (scale-test increment)
     multi = summary_df[summary_df["n_blocks"] > 1]
     stats = {
         "attribute": attribute,
@@ -197,6 +204,10 @@ def run() -> dict:
         "n_blocks": int(len(all_blocks)),
         "n_sharp_edges": int(len(sharp)),
         "n_inter_region_boundaries": n_inter,
+        # Scale-test sets (Step 7b): W_region ⊆ W_local, difference = internal sharp edges.
+        "n_regional_walls": n_inter,                # W_region  (r(A) ≠ r(B))
+        "n_local_sharp": n_local_sharp,             # W_local   (all d ≥ τ)
+        "n_internal_sharp": n_internal_sharp,       # W_local \ W_region
         "n_homogeneous_regions": int((summary_df["gradient"] == "homogeneous").sum()),
         "gradient_breakdown": dict(Counter(summary_df["gradient"])),
     }

@@ -117,31 +117,52 @@ WEIGHT_PRIMARY = "Equal"
 MATCH_RATE_WARNING_THRESHOLD = 0.60
 
 # ── Boundary-dissimilarity scaling (Stage 5) ────────────────────────────
-# Block property value is *extremely* heavy-tailed (a handful of $0.3-1 B
-# commercial mega-blocks; skew ≈ 22). Under the raw d = |vA-vB|/max those
-# outliers saturate every neighbour's dissimilarity to ≈1, compressing the
-# residential signal. The transform is applied to the scalar VALUE before
-# differencing:
-#   "raw"    — |vA-vB| / max(vA, vB)               (original behaviour)
-#   "winsor" — clip values to the [1, WINSOR_PCT] percentile band, then raw
-#   "log"    — |ln vA - ln vB|, min-max normalised to [0, 1]
-# Age is mildly tailed and zoning is already a bounded TV distance, so the
-# transform targets value only.
-VALUE_TRANSFORM_DEFAULT = "winsor"
+# Block property value is extremely heavy-tailed (skew ≈ 22; a $1 B mega-block
+# vs a ~$2 M median). But the normalized dissimilarity d = |vA-vB| / max(vA, vB)
+# is ALREADY a bounded, relative measure, so on this data the tail does NOT swamp
+# the signal — only ~8 % of borders saturate (d > 0.9), and those are genuine
+# mega-block-vs-houses cliffs (correctly sharp). We therefore COMMIT to "raw":
+#   "raw"    — |vA-vB| / max(vA, vB)                    ← committed default
+#   "winsor" — clip to [1, WINSOR_PCT] pct, then raw    (≈ raw: corr 0.99 — redundant)
+#   "log"    — |ln vA - ln vB|, min-max normalised      (over-compresses: the min-max
+#              span is set by the $2 / $1 B extremes, so ~85 % of borders collapse to ≈0)
+# raw needs no clip parameter and keeps the residential signal (median d ≈ 0.16);
+# raw ≈ winsor means the regions are insensitive to the choice. winsor/log remain
+# as CLI-only robustness options. Age is mildly tailed and zoning is a bounded TV
+# distance, so the transform targets value only.
+VALUE_TRANSFORM_DEFAULT = "raw"
 VALUE_TRANSFORM_CHOICES = ("raw", "winsor", "log")
 WINSOR_PCT = 98.0
 
 # ── Boundary threshold mode (Stage 6) ───────────────────────────────────
 # How "sharp" boundaries are separated from "gradual" ones:
-#   "gap"        — the dominant-gap heuristic (a clean break must exist in
-#                  the sorted merge sequence). Reports *no* boundaries when
-#                  the dissimilarity is a smooth continuum.
+#   "single_gap" — the revised-notes primary rule (Pass 1): cut at the SINGLE
+#                  largest gap in the MST merge heights, τ = midpoint. Clean and
+#                  PARAMETER-FREE (no break_dominance); the number of regions
+#                  falls out of the one biggest jump. This is the default.
+#   "gap"        — the recursive dominant-gap heuristic (largest gap must be
+#                  ≥ break_dominance × the next). More flexible (multi-level
+#                  branches) but carries the break_dominance free parameter.
 #   "percentile" — the top (100 - SHARP_PERCENTILE)% of edges are boundaries.
 #                  Use when transitions are gradual but the high-d *tail* is
 #                  still meaningful (Vancouver's value field — see §audit).
-THRESHOLD_MODE_DEFAULT = "gap"
-THRESHOLD_MODE_CHOICES = ("gap", "percentile")
+THRESHOLD_MODE_DEFAULT = "single_gap"
+THRESHOLD_MODE_CHOICES = ("single_gap", "gap", "percentile")
 SHARP_PERCENTILE = 95.0
+
+# ── Bootstrap significance for the break (Stage 6, Step 4b) ──────────────
+# Parameter-free replacement for break_dominance. Resample the PARCELS within
+# each block (with replacement), re-aggregate every block attribute, recompute
+# the MST merge heights, and measure how much the H0 persistence diagram wobbles
+# — the bottleneck distance between each resampled diagram and the observed one.
+# The band half-width q is the (1 − α) quantile of those bottleneck distances;
+# the single-largest-gap break is accepted iff the observed gap exceeds 2·q.
+# This is the bottleneck-bootstrap / AuToMATo rule: significance comes from the
+# data's own sampling variability, so no hand-set dominance ratio is needed.
+BOOTSTRAP_SIGNIFICANCE_DEFAULT = False   # off in the default run (adds ~30–60 s)
+N_BOOTSTRAP_DEFAULT = 100                 # resamples B
+BOOTSTRAP_ALPHA = 0.05                    # 95 % confidence band
+BOOTSTRAP_SEED = 12345
 
 # ═══════════════════════════════════════════════════════════════════════
 # PATHS (relative to project root)

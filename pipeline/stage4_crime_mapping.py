@@ -79,15 +79,18 @@ def _parse_crime_hundred_block(raw: str) -> tuple[int | None, str]:
     if not isinstance(raw, str):
         return None, ""
     s = raw.upper().strip()
-    if not s or "OFFSET TO PROTECT PRIVACY" in s:
+    # "OFFSET TO PROTECT PRIVACY" = redacted; "X NK_LOC …" = unknown location.
+    if not s or "OFFSET TO PROTECT PRIVACY" in s or "NK_LOC" in s:
         return None, ""
     s = s.replace(" BLOCK", "")
-    m = re.match(r"(\d+)\s+(.+)", s)
+    # VPD masks the last two digits with X: "10XX GRANVILLE ST" (1000-1099),
+    # "1XX WATER ST" (100-199).  Accept that wildcard form AND a plain "<num> <street>".
+    m = re.match(r"(\d+)(X*)\s+(.+)", s)
     if not m:
         return None, ""
-    num = int(m.group(1))
-    hundred_prefix = (num // 100) * 100
-    street = _normalize_street_name(m.group(2))
+    digits, xs = m.group(1), m.group(2)
+    hundred_prefix = int(digits) * 100 if xs else (int(digits) // 100) * 100
+    street = _normalize_street_name(m.group(3))
     return hundred_prefix, street
 
 

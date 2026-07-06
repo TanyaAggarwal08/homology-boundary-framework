@@ -1,6 +1,6 @@
 {
   "attribute": "zoning",
-  "value_transform": "winsor",
+  "value_transform": "raw",
   "n_edges": 9299,
   "n_skipped_missing_attrs": 262,
   "boundary_strength_min": 0.0,

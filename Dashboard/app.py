@@ -989,7 +989,8 @@ def draw_map(
             "orientation": "h",
             "y": 0.99,
             "x": 0.01,
-            "bgcolor": "rgba(255,255,255,0.75)",
+            "bgcolor": "rgba(255,255,255,0.85)",
+            "font": {"color": "#111"},
             "bordercolor": "rgba(0,0,0,0.2)",
             "borderwidth": 1,
         },
@@ -1228,7 +1229,7 @@ def _attribute_nodes_traces(df: pd.DataFrame, attr_code: str) -> list:
     )]
 
 
-def _property_nodes_traces(df: pd.DataFrame) -> list:
+# def _property_nodes_traces(df: pd.DataFrame) -> list:
     """Two layers: blocks WITH properties (sized/coloured by count) and the
     zero-property blocks (red) so the user can see which blocks are empty."""
     traces = []
@@ -1339,7 +1340,7 @@ def draw_boundary_diff_map(
         legend={
             "orientation": "h", "y": 0.99, "x": 0.01,
             "title": {"text": f"Normalized boundary dissimilarity — {attribute_label}"},
-            "bgcolor": "rgba(255,255,255,0.8)", "bordercolor": "rgba(0,0,0,0.2)", "borderwidth": 1,
+            "bgcolor": "rgba(255,255,255,0.85)", "font": {"color": "#111"}, "bordercolor": "rgba(0,0,0,0.2)", "borderwidth": 1,
         },
     )
     st.plotly_chart(
@@ -1502,32 +1503,99 @@ def _gap_bar_fig(values, stats: dict, top_n: int = 20):
         "gap": g, "candidate_threshold": cand_thr,
     })
 
-    colors = ["#d62728"] + ["#4C78A8"] * (len(g) - 1)      # biggest in red
+    ratio = (g[0] / g[1]) if len(g) > 1 and g[1] > 0 else float("inf")
+    colors = ["#d62728"] + ["#4C78A8"] * (len(g) - 1)      # the cut (biggest jump) in red
+    # Label only the top few bars (clutter-free); every label is Δd = the bar
+    # height, ONE consistent quantity. The chosen cut τ is shown as an arrow, not
+    # an on-bar number, so nothing on a bar carries two different meanings.
+    bar_text = [f"Δd={g[i]:.4f}" if i < 5 else "" for i in range(len(g))]
     fig = go.Figure(go.Bar(
         x=list(range(1, len(g) + 1)), y=g, marker_color=colors,
-        text=[f"{c:.3f}" for c in cand_thr], textposition="outside",
+        text=bar_text, textposition="outside", textfont={"size": 11},
         customdata=np.stack([cand_thr, s[order], s[order + 1]], axis=-1),
-        hovertemplate=("gap #%{x}: Δd = %{y:.4f}<br>between %{customdata[1]:.3f} and "
-                       "%{customdata[2]:.3f}<br>→ candidate threshold %{customdata[0]:.3f}<extra></extra>"),
-        name="gap size",
+        hovertemplate=("jump #%{x}: Δd = %{y:.4f}<br>between d=%{customdata[1]:.3f} and "
+                       "d=%{customdata[2]:.3f}<br>→ would cut at τ=%{customdata[0]:.3f}<extra></extra>"),
+        name="jump size",
     ))
-    # Dominance bar: #1 must exceed break_dominance × #2 to count as a real break.
-    if len(g) > 1 and g[1] > 0:
+    if len(g):
+        fig.add_annotation(x=1, y=g[0], ax=38, ay=-42, showarrow=True, arrowhead=2,
+                           arrowcolor="#d62728", font={"color": "#d62728", "size": 12},
+                           text=f"the cut · τ = {cand_thr[0]:.3f}")
+    # The 2×-dominance reference line only means something in the legacy 'gap' mode.
+    if stats.get("threshold_mode") == "gap" and len(g) > 1 and g[1] > 0:
         fig.add_hline(
             y=bd * g[1], line_dash="dot", line_color="orange", line_width=2,
-            annotation_text=f"dominance line = {bd:g} × 2nd gap "
-                            f"({'cleared → break' if g[0] >= bd * g[1] else 'not cleared → gradual'})",
-            annotation_position="top right",
-        )
-    ratio = (g[0] / g[1]) if len(g) > 1 and g[1] > 0 else float("inf")
+            annotation_text=f"dominance line = {bd:g} × 2nd jump "
+                            f"({'cleared → break' if g[0] >= bd * g[1] else 'not cleared'})",
+            annotation_position="top right")
+    verdict = ("a clean, dominant jump ✓" if (ratio != float("inf") and ratio >= 1.5)
+               else "no dominant jump → a smooth gradient")
+    rtxt = "∞" if ratio == float("inf") else f"{ratio:.2f}×"
     fig.update_layout(
-        title=f"Gap sizes between consecutive sorted values (largest first) — "
-              f"biggest is {ratio:.2f}× the next",
-        xaxis_title="gap rank (1 = biggest) · label = candidate threshold d",
-        yaxis_title="gap size  Δd", height=560, margin={"t": 50, "b": 0},
+        title=f"How big is the biggest jump vs the rest?  Bar #1 is {rtxt} bar #2 — {verdict}",
+        xaxis_title="jump rank (1 = biggest) · labels = jump size Δd",
+        yaxis_title="jump size  Δd", height=520, margin={"t": 50, "b": 0},
         showlegend=False,
     )
     return fig, cand
+
+
+def _elbow_fig(values, stats, window: int = 40):
+    """Zoomed staircase AT the cut — the picture behind the gap rule.
+
+    Sorts the boundary strengths and zooms to a window around the chosen cut, so
+    τ is always on-screen (the earlier top-N version left τ floating off the
+    bottom). Each step is one boundary; the RED riser is the widest jump (where τ
+    sits, sharp above / gradual below). Red riser DWARFS the blue ones ⇒ clean
+    split; red barely taller than its neighbours ⇒ marginal (a smooth gradient)."""
+    asc = np.sort(np.asarray(values, dtype=float))
+    n = asc.size
+    if n < 4:
+        return None
+    floor = float(stats.get("noise_floor") or 0.0)
+    gaps = np.diff(asc)
+    elig = np.where(asc[:-1] >= floor)[0]
+    if elig.size == 0:
+        elig = np.arange(len(gaps))
+    j = int(elig[np.argmax(gaps[elig])])          # asc index of the widest gap
+    tau = float((asc[j] + asc[j + 1]) / 2.0)
+    gap_sz = float(asc[j + 1] - asc[j])
+    desc = asc[::-1]
+    c = n - 2 - j                                  # desc index of the higher straddling point
+    lo_i, hi_i = max(0, c - window), min(n, c + window + 2)
+    xr = np.arange(lo_i + 1, hi_i + 1)
+    yr = desc[lo_i:hi_i]
+    ytop, ybot = float(yr.max()), float(yr.min())
+
+    fig = go.Figure()
+    # sharp (above τ) / gradual (below τ) bands
+    fig.add_hrect(y0=tau, y1=ytop, fillcolor="rgba(214,39,40,0.06)", line_width=0, layer="below")
+    fig.add_hrect(y0=ybot, y1=tau, fillcolor="rgba(120,130,145,0.09)", line_width=0, layer="below")
+    fig.add_trace(go.Scatter(
+        x=xr, y=yr, mode="lines+markers", line={"color": "#5B7FA6", "width": 1.5},
+        marker={"size": 6, "color": "#5B7FA6"}, name="boundary strength",
+        hovertemplate="rank %{x}: d = %{y:.3f}<extra></extra>"))
+    # the widest-gap riser (the cut) in red
+    r_hi, r_lo = c + 1, c + 2                       # 1-based ranks of the two straddling points
+    fig.add_trace(go.Scatter(
+        x=[r_lo, r_hi], y=[asc[j], asc[j + 1]], mode="lines+markers",
+        line={"color": "#d62728", "width": 4}, marker={"size": 10, "color": "#d62728"},
+        name="widest jump", hoverinfo="skip"))
+    fig.add_hline(y=tau, line_dash="dash", line_color="#d62728", line_width=1.3,
+                  annotation_text=f"cut τ = {tau:.3f}", annotation_position="right",
+                  annotation_font_color="#d62728")
+    fig.add_annotation(x=(r_lo + r_hi) / 2.0, y=(asc[j] + asc[j + 1]) / 2.0, ax=52, ay=0,
+                       showarrow=True, arrowhead=2, arrowcolor="#d62728",
+                       font={"color": "#d62728", "size": 12}, text=f"widest jump Δd={gap_sz:.3f}")
+    fig.add_annotation(x=xr[0], y=ytop, xanchor="left", yanchor="top", showarrow=False,
+                       font={"color": "#b03030", "size": 11}, text="↑ sharp (above τ)")
+    fig.add_annotation(x=xr[0], y=ybot, xanchor="left", yanchor="bottom", showarrow=False,
+                       font={"color": "#5a6472", "size": 11}, text="↓ gradual (below τ)")
+    fig.update_layout(
+        title="Zoomed to the cut — red jump towers ⇒ clean split; barely taller ⇒ marginal",
+        xaxis_title="rank (1 = sharpest boundary)", yaxis_title="boundary strength d",
+        height=430, margin={"t": 48, "b": 0}, showlegend=False)
+    return fig
 
 
 def _persist_branch_hist_fig(bc: pd.DataFrame) -> go.Figure:
@@ -1655,7 +1723,110 @@ def _merge_tree_fig(edges: pd.DataFrame, stats: dict, p_leaves: int = 30):
     return fig, m
 
 
-def draw_persistence_view(paths: dict):
+def _mst_map_fig(paths: dict, map_style: str = "open-street-map"):
+    """Draw the minimum spanning tree over block centroids.
+
+    The MST has exactly n−1 edges — the only borders along which regions merge.
+    Gradual MST edges (d ≤ τ) are thin blue; the **cut edges** (d > τ), whose
+    removal splits the tree into the regions, are thick red. Every other city
+    border is a loop-closing spare and is not part of the tree.
+    """
+    from pipeline.stage6_persistence import kruskal_merges
+
+    bnet = paths["boundary_network"]
+    cent_path = cfg.DERIVED_DIR / "block_centroids.csv"
+    if not (bnet.exists() and cent_path.exists()):
+        return None
+    edges = pd.read_csv(bnet)
+    cent = pd.read_csv(cent_path)
+    cent["block_id"] = cent["block_id"].astype(str)
+    coords = {str(r.block_id): (r.lat, r.lon) for r in cent.itertuples(index=False)}
+
+    stats = load_json(paths["persistence_stats"]) or {}
+    thr = stats.get("sharp_threshold")
+    thr = float(thr) if thr not in (None, "None") else float("inf")
+
+    grad_x, grad_y, cut_x, cut_y = [], [], [], []
+    n_cut = 0
+    for d, a, b in kruskal_merges(edges):
+        ca, cb = coords.get(str(a)), coords.get(str(b))
+        if not (ca and cb):
+            continue
+        if d > thr:
+            cut_x += [ca[1], cb[1], None]; cut_y += [ca[0], cb[0], None]; n_cut += 1
+        else:
+            grad_x += [ca[1], cb[1], None]; grad_y += [ca[0], cb[0], None]
+
+    fig = go.Figure()
+    if grad_x:
+        fig.add_trace(go.Scattermapbox(
+            lat=grad_y, lon=grad_x, mode="lines",
+            line={"color": "rgba(80,130,200,0.55)", "width": 1.3},
+            name="MST edge (d ≤ τ — merges within a region)", hoverinfo="skip"))
+    if cut_x:
+        thr_txt = f"{thr:.3f}" if np.isfinite(thr) else "∞"
+        fig.add_trace(go.Scattermapbox(
+            lat=cut_y, lon=cut_x, mode="lines",
+            line={"color": "#d62728", "width": 3.2},
+            name=f"MST cut edge (d > τ = {thr_txt}) — {n_cut} cuts → regions", hoverinfo="skip"))
+    fig.update_layout(
+        mapbox={"style": map_style, "zoom": 11.4,
+                "center": {"lat": float(cent["lat"].mean()), "lon": float(cent["lon"].mean())}},
+        margin={"l": 0, "r": 0, "t": 0, "b": 0}, height=760,
+        legend={"orientation": "h", "y": 0.99, "x": 0.01, "bgcolor": "rgba(255,255,255,0.85)", "font": {"color": "#111"},
+                "bordercolor": "rgba(0,0,0,0.2)", "borderwidth": 1},
+    )
+    return fig
+
+
+def _scale_test_map_fig(paths: dict, map_style: str = "open-street-map"):
+    """Scale test on the map (Step 7b): **regional walls** (W_region — borders
+    between two different regions) in red, vs **internal sharp edges**
+    (W_local\\W_region — sharp borders that sit inside a single region, bypassable
+    by a gentle detour) in orange. The orange set is the scale-test increment."""
+    bnd_p = paths["region_boundaries"]
+    cent_path = cfg.DERIVED_DIR / "block_centroids.csv"
+    if not (bnd_p.exists() and cent_path.exists()):
+        return None, (0, 0)
+    bnd = _read_csv_or_empty(bnd_p)
+    if bnd.empty or "wall_class" not in bnd.columns:
+        return None, (0, 0)
+    cent = pd.read_csv(cent_path)
+    cent["block_id"] = cent["block_id"].astype(str)
+    coords = {str(r.block_id): (r.lat, r.lon) for r in cent.itertuples(index=False)}
+
+    def _lines(sub):
+        xs, ys = [], []
+        for r in sub.itertuples(index=False):
+            ca, cb = coords.get(str(r.block_a)), coords.get(str(r.block_b))
+            if ca and cb:
+                ys += [ca[0], cb[0], None]; xs += [ca[1], cb[1], None]
+        return xs, ys
+
+    reg = bnd[bnd["wall_class"] == "regional_wall"]
+    intn = bnd[bnd["wall_class"] == "internal_sharp"]
+    fig = go.Figure()
+    ix, iy = _lines(intn)
+    if ix:
+        fig.add_trace(go.Scattermapbox(
+            lat=iy, lon=ix, mode="lines", line={"color": "#f58518", "width": 2.0},
+            name=f"Internal sharp edge (micro) — {len(intn)}", hoverinfo="skip"))
+    rx, ry = _lines(reg)
+    if rx:
+        fig.add_trace(go.Scattermapbox(
+            lat=ry, lon=rx, mode="lines", line={"color": "#d62728", "width": 2.8},
+            name=f"Regional wall (macro) — {len(reg)}", hoverinfo="skip"))
+    fig.update_layout(
+        mapbox={"style": map_style, "zoom": 11.4,
+                "center": {"lat": float(cent["lat"].mean()), "lon": float(cent["lon"].mean())}},
+        margin={"l": 0, "r": 0, "t": 0, "b": 0}, height=760,
+        legend={"orientation": "h", "y": 0.99, "x": 0.01, "bgcolor": "rgba(255,255,255,0.85)", "font": {"color": "#111"},
+                "bordercolor": "rgba(0,0,0,0.2)", "borderwidth": 1},
+    )
+    return fig, (len(reg), len(intn))
+
+
+def draw_persistence_view(paths: dict, map_style: str = "open-street-map"):
     """Forest-filtration view: metrics + branch diagram / breaks / histogram / contrast barcode."""
     diag = pd.read_csv(paths["persistence_h0"]) if paths["persistence_h0"].exists() else None
     stats = load_json(paths["persistence_stats"])
@@ -1665,43 +1836,70 @@ def draw_persistence_view(paths: dict):
         return
 
     _persist_metrics_row(stats)
+    mode = stats.get("threshold_mode", "single_gap")
     if stats.get("n_branches", 1) <= 1:
-        st.caption(
-            "⚠️ No **dominant** gap in the merge sequence → a single branch, no sharp-boundary scale. "
-            "For this attribute the transitions are gradual (the dominance test found no genuine break). "
-            "Lower *break dominance* in the sidebar to be less strict, or try a different attribute."
-        )
-    else:
-        st.caption(
-            f"Forest filtration found **{stats['n_branches']-1} natural break(s)** → "
-            f"{stats['n_branches']} branches. Branch k holds the sharpest boundaries "
-            f"(d ≥ {stats['sharp_threshold']}). Dominant gaps: {stats.get('dominant_gaps')}."
-        )
-
-    # Parameter-sensitivity readout — makes the effect of break_dominance legible.
-    ratio = stats.get("gap_dominance_ratio")
-    used_bd = (stats.get("params") or {}).get("break_dominance")
-    if ratio is not None and used_bd is not None:
-        if ratio >= used_bd:
+        if mode == "single_gap":
             st.caption(
-                f"🔎 **Why the knobs may look 'stuck':** the largest merge gap is **{ratio}× "
-                f"the next-largest**, and your `break_dominance = {used_bd}`. Since "
-                f"{ratio} ≥ {used_bd}, the top break is accepted — and it stays accepted for "
-                f"**every** `break_dominance ≤ {ratio}`, so the result won't change until you push "
-                f"`break_dominance` **above {ratio}** (then re-run). This attribute simply has one "
-                f"very dominant gap."
+                "⚠️ No gap in the merge heights above the noise floor → a single region "
+                "(this attribute is essentially uniform across the city)."
             )
         else:
             st.caption(
-                f"🔎 The largest merge gap is **{ratio}×** the next-largest, below your "
-                f"`break_dominance = {used_bd}`, so the top break was **rejected**. Lower "
-                f"`break_dominance` below {ratio} (and re-run) to accept it."
+                "⚠️ No **dominant** gap in the merge sequence → a single branch, no sharp-boundary scale. "
+                "Lower *break dominance* in the sidebar to be less strict, or try a different attribute."
             )
+    else:
+        st.caption(
+            f"Cut at **{stats['n_branches']-1} natural break(s)** → {stats['n_branches']} branches. "
+            f"Sharpest boundaries d ≥ {stats['sharp_threshold']}. Dominant gap(s): {stats.get('dominant_gaps')}."
+        )
 
-    plot = st.radio("Plot", ["Forest diagram", "Branch barcode", "Gap sizes (bar)", "Merge tree",
-                             "Merge curve + breaks", "Branch histogram",
+    # How clean is the cut? (mode-aware)
+    ratio = stats.get("gap_dominance_ratio")
+    if mode == "single_gap":
+        if ratio is not None:
+            clean = ("a **clean, dominant** break" if ratio >= 1.5
+                     else "a **weak, marginal** break — close to a smooth continuum, so a bootstrap "
+                          "would be needed to confirm it is real")
+            st.caption(
+                f"🔎 **Single-largest-gap cut** (parameter-free): τ is the midpoint of the biggest jump in "
+                f"the merge heights. That gap is **{ratio}×** the next-largest, so this is {clean}."
+            )
+    else:
+        used_bd = (stats.get("params") or {}).get("break_dominance")
+        if ratio is not None and used_bd is not None:
+            if ratio >= used_bd:
+                st.caption(
+                    f"🔎 **Why the knobs may look 'stuck':** the largest merge gap is **{ratio}× "
+                    f"the next-largest**, and your `break_dominance = {used_bd}`. Since {ratio} ≥ {used_bd}, "
+                    f"the top break is accepted — it stays accepted for **every** `break_dominance ≤ {ratio}`, "
+                    f"so push it **above {ratio}** (then re-run) to change the result."
+                )
+            else:
+                st.caption(
+                    f"🔎 The largest merge gap is **{ratio}×** the next-largest, below your "
+                    f"`break_dominance = {used_bd}`, so the top break was **rejected**. Lower "
+                    f"`break_dominance` below {ratio} (and re-run) to accept it."
+                )
+
+    plot = st.radio("Plot", ["Forest diagram", "Branch barcode", "Gap sizes (bar)", "MST on map",
+                             "Merge tree", "Merge curve + breaks", "Branch histogram",
                              "Standard barcode (contrast)"], horizontal=True)
-    if plot == "Forest diagram":
+    if plot == "MST on map":
+        fig = _mst_map_fig(paths, map_style=map_style)
+        if fig is None:
+            st.info("Boundary network or block centroids not available — run the pipeline.")
+        else:
+            st.plotly_chart(fig, use_container_width=True,
+                            config={"scrollZoom": True, "displayModeBar": True, "displaylogo": False})
+            st.caption(
+                "The **minimum spanning tree** over block centroids — exactly n−1 edges, the only "
+                "borders along which regions can merge. Thin blue = gradual merges (d ≤ τ); "
+                "**red = the cut edges (d > τ)** whose removal splits the tree into the regions. "
+                "Every other city border is a loop-closing spare and is not in the tree — which is "
+                "why walls are inventoried separately (Pass 2), not read off the MST."
+            )
+    elif plot == "Forest diagram":
         st.plotly_chart(_persist_forest_fig(forest), use_container_width=True)
         st.dataframe(forest, use_container_width=True, hide_index=True)
     elif plot == "Branch barcode":
@@ -1826,7 +2024,7 @@ def draw_sharp_boundary_map(
         height=840,
         legend={"orientation": "h", "y": 0.99, "x": 0.01,
                 "title": {"text": "H0-classified boundaries"},
-                "bgcolor": "rgba(255,255,255,0.8)", "bordercolor": "rgba(0,0,0,0.2)", "borderwidth": 1},
+                "bgcolor": "rgba(255,255,255,0.85)", "font": {"color": "#111"}, "bordercolor": "rgba(0,0,0,0.2)", "borderwidth": 1},
     )
     st.plotly_chart(fig, use_container_width=True,
                     config={"scrollZoom": True, "displayModeBar": True, "displaylogo": False})
@@ -1953,6 +2151,25 @@ def draw_filtration_view(paths: dict, map_style: str = "open-street-map"):
     st.plotly_chart(curve, use_container_width=True)
 
 
+def _read_csv_or_empty(path) -> pd.DataFrame:
+    """Read a CSV, returning an empty DataFrame for a missing or *contentless*
+    file (e.g. region_boundaries.csv with no rows when a run has no inter-region
+    boundaries) instead of raising pandas EmptyDataError."""
+    try:
+        if path is None or not Path(path).exists() or Path(path).stat().st_size <= 1:
+            return pd.DataFrame()
+        return pd.read_csv(path)
+    except pd.errors.EmptyDataError:
+        return pd.DataFrame()
+
+
+# Professional, well-separated qualitative palette for region enclaves (Carto
+# Bold + Vivid + Safe = 33 hues). Enclaves are spatially scattered, so cycling
+# these reads cleanly and looks far more polished than a continuous "Turbo" ramp.
+_REGION_PALETTE = (px.colors.qualitative.Bold + px.colors.qualitative.Vivid
+                   + px.colors.qualitative.Safe)
+
+
 def draw_regions_view(paths: dict, map_style: str = "open-street-map"):
     """Step 6 — regions derived from the forest filtration, their boundaries
     (the spatially-located sharp terminal 1-cells), and per-region gradient."""
@@ -1962,11 +2179,12 @@ def draw_regions_view(paths: dict, map_style: str = "open-street-map"):
         st.info("No regions yet — press **RUN PIPELINE** (regions derive from Stage 6).")
         return
 
-    ra = pd.read_csv(ra_p)
-    summary = pd.read_csv(sum_p)
+    ra = _read_csv_or_empty(ra_p)
+    summary = _read_csv_or_empty(sum_p)
     stats = load_json(st_p) or {}
-    bnd = pd.read_csv(bnd_p) if bnd_p.exists() else pd.DataFrame()
-    ra = ra.dropna(subset=["lat", "lon"])
+    bnd = _read_csv_or_empty(bnd_p)
+    if {"lat", "lon"}.issubset(ra.columns):
+        ra = ra.dropna(subset=["lat", "lon"])
     if ra.empty:
         st.info("No block centroids available for the region map.")
         return
@@ -1988,34 +2206,86 @@ def draw_regions_view(paths: dict, map_style: str = "open-street-map"):
             f"Regions = connected components after cutting the **sharp** 1-cells "
             f"(d ≥ {stats['sharp_threshold']}). The largest region dominates because most "
             f"sharp edges are linear/dangling rather than enclosing — a real property of the data, "
-            f"not an imposed grid. Coloured blocks are carved-out enclaves; red lines are the "
-            f"boundary certificates (sharp terminal 1-cells)."
+            f"not an imposed grid. Use the colour selector below; red lines are the region walls "
+            f"(the sharp terminal 1-cells that certify each boundary)."
         )
 
     center_lat, center_lon = float(ra["lat"].mean()), float(ra["lon"].mean())
     coords = {str(r.block_id): (r.lat, r.lon) for r in ra.itertuples(index=False)}
 
-    big_id = int(summary.sort_values("n_blocks", ascending=False)["region_id"].iloc[0])
-    big = ra[ra["region_id"] == big_id]
-    small = ra[ra["region_id"] != big_id]
+    geo_path = cfg.DERIVED_DIR / "blocks.geojson"
+    if not geo_path.exists():
+        st.info("Block polygons (blocks.geojson) not found — run Stage 0 to draw filled regions.")
+        return
+    geo = _blocks_geojson(str(geo_path), geo_path.stat().st_mtime)
+    geo_ids = [str(f["properties"]["block_id"]) for f in geo["features"]]
 
-    fig = go.Figure()
-    # The dominant region (context) in muted grey.
-    fig.add_trace(go.Scattermapbox(
-        lat=big["lat"], lon=big["lon"], mode="markers",
-        marker={"size": 5, "color": "rgba(150,160,175,0.55)"},
-        name=f"Region {big_id} (largest, {len(big)} blocks)", hoverinfo="skip",
-    ))
-    # Carved-out enclaves coloured categorically.
-    if not small.empty:
-        fig.add_trace(go.Scattermapbox(
-            lat=small["lat"], lon=small["lon"], mode="markers",
-            marker={"size": 9, "color": small["region_id"], "colorscale": "Turbo",
-                    "showscale": False},
-            text=[f"region {r}" for r in small["region_id"]],
-            hoverinfo="text", name="Carved-out regions",
-        ))
-    # Inter-region boundaries: lines between the two terminal-edge block centroids.
+    colour_by = st.radio(
+        "Colour blocks by", ["Region", "Property value", "Building age"],
+        horizontal=True, key="regions_colour_mode",
+        help="Region — one distinct colour per region (grey = the big background region). "
+             "Property value / Building age — a smooth gradient of the block attribute, with "
+             "the region walls drawn on top so you can see how that field gets cut into regions.")
+
+    reg_of = dict(zip(ra["block_id"].astype(str), ra["region_id"]))
+    region_n = summary.set_index("region_id")["n_blocks"].to_dict()
+    dom_id = int(summary.sort_values("n_blocks", ascending=False)["region_id"].iloc[0])
+    _fig_kw = dict(geojson=geo, locations="block_id", featureidkey="properties.block_id",
+                   mapbox_style=map_style, zoom=11.4, opacity=0.88,
+                   center={"lat": center_lat, "lon": center_lon})
+
+    if colour_by == "Region":
+        # A distinct hue per enclave; the big background region and lone blocks stay
+        # neutral so the real enclaves pop.
+        enclaves = sorted([r for r, n in region_n.items() if n > 1 and r != dom_id],
+                          key=lambda r: -region_n[r])
+        rank = {r: i for i, r in enumerate(enclaves)}
+
+        def _grp(bid):
+            r = reg_of.get(bid)
+            if r is None:
+                return "no data"
+            if r == dom_id:
+                return "Background region"
+            return f"Enclave {rank[r] + 1}" if r in rank else "Lone block"
+
+        dfp = pd.DataFrame({"block_id": geo_ids})
+        dfp["group"] = dfp["block_id"].map(_grp)
+        dfp["region_id"] = dfp["block_id"].map(lambda b: reg_of.get(b))
+        dfp["region_size"] = dfp["region_id"].map(region_n).fillna(1).astype(int)
+        cmap = {"Background region": "#d9dde3", "Lone block": "#edf0f4", "no data": "#f6f7f9"}
+        for r, i in rank.items():
+            cmap[f"Enclave {i + 1}"] = _REGION_PALETTE[i % len(_REGION_PALETTE)]
+        order = (["Background region"] + [f"Enclave {i + 1}" for i in range(len(enclaves))]
+                 + ["Lone block", "no data"])
+        fig = px.choropleth_mapbox(
+            dfp, color="group", color_discrete_map=cmap, category_orders={"group": order},
+            hover_data={"region_id": True, "region_size": True, "group": False, "block_id": False},
+            **_fig_kw)
+        fig.update_traces(marker_line_width=0.3, marker_line_color="rgba(255,255,255,0.55)")
+        cap = (f"**{len(enclaves)} enclaves** (each a distinct colour) carved out of the grey "
+               f"**background region** ({region_n.get(dom_id, 0):,} blocks). Red lines are the "
+               "region walls; hover any block for its region id and size.")
+    else:
+        attrs = pd.read_csv(cfg.PROCESSED_DIR / "block_attributes.csv")
+        attrs["block_id"] = attrs["block_id"].astype(str)
+        col, scale, cbar, raw = (("v_hat", "Viridis", "property value (norm.)", "v_raw")
+                                 if colour_by == "Property value"
+                                 else ("a_hat", "Cividis", "building age (norm.)", "a_raw"))
+        dfp = pd.DataFrame({"block_id": geo_ids}).merge(
+            attrs[["block_id", col, raw]], on="block_id", how="left")
+        dfp["region_id"] = dfp["block_id"].map(lambda b: reg_of.get(b))
+        fig = px.choropleth_mapbox(
+            dfp, color=col, color_continuous_scale=scale, range_color=(0, 1),
+            hover_data={col: ":.2f", raw: ":,.0f", "region_id": True, "block_id": False},
+            **_fig_kw)
+        fig.update_traces(marker_line_width=0.2, marker_line_color="rgba(255,255,255,0.35)")
+        fig.update_coloraxes(colorbar_title_text=cbar)
+        cap = (f"Every block shaded by its **{colour_by.lower()}** (smooth gradient); **red lines** "
+               "are the current run's region walls. When the gradient is the same attribute you "
+               "regionalised on, the walls fall exactly where the shade jumps.")
+
+    # Region walls (certificates) on top, in either mode.
     if not bnd.empty:
         inter = bnd[bnd["inter_region"].astype(bool)] if "inter_region" in bnd.columns else bnd
         bx, by = [], []
@@ -2025,19 +2295,29 @@ def draw_regions_view(paths: dict, map_style: str = "open-street-map"):
                 by.extend([ca[0], cb[0], None]); bx.extend([ca[1], cb[1], None])
         if bx:
             fig.add_trace(go.Scattermapbox(
-                lat=by, lon=bx, mode="lines",
-                line={"color": "#d62728", "width": 2.5},
-                name="Region boundary (certificate)", hoverinfo="skip",
-            ))
+                lat=by, lon=bx, mode="lines", line={"color": "#d1193e", "width": 1.5},
+                name="Region wall", hoverinfo="skip"))
 
-    fig.update_layout(
-        mapbox={"style": map_style, "zoom": 11.4, "center": {"lat": center_lat, "lon": center_lon}},
-        margin={"l": 0, "r": 0, "t": 0, "b": 0}, height=760,
-        legend={"orientation": "h", "y": 0.99, "x": 0.01,
-                "bgcolor": "rgba(255,255,255,0.8)", "bordercolor": "rgba(0,0,0,0.2)", "borderwidth": 1},
-    )
+    fig.update_layout(margin={"l": 0, "r": 0, "t": 0, "b": 0}, height=760, showlegend=False)
     st.plotly_chart(fig, use_container_width=True,
                     config={"scrollZoom": True, "displayModeBar": True, "displaylogo": False})
+    st.caption(cap)
+
+    with st.expander("🔬 Scale test — regional walls vs. internal sharp edges (Step 7b)"):
+        fig_st, (n_reg, n_int) = _scale_test_map_fig(paths, map_style=map_style)
+        if fig_st is None:
+            st.info("No walls to show yet — run the pipeline.")
+        else:
+            st.plotly_chart(fig_st, use_container_width=True,
+                            config={"scrollZoom": True, "displaylogo": False})
+            st.caption(
+                f"**Red = regional walls** (macro, {n_reg}): borders between two different regions. "
+                f"**Orange = internal sharp edges** (micro, {n_int}): equally sharp borders that sit "
+                "*inside* one region, bypassable by a gentle detour (the 'Larch Street' case). The two "
+                "sets are nested — `W_region ⊆ W_local` — and the orange set is exactly their "
+                "difference. Running the crime test on red-only vs. red+orange is a **scale test**: "
+                "does crime track region-dividing walls, or every locally sharp street?"
+            )
 
     st.markdown("**Region gradient profile** — internal dissimilarity per region "
                 "(homogeneous = weak interior; graded/heterogeneous = stronger inner gradients).")
@@ -2047,6 +2327,273 @@ def draw_regions_view(paths: dict, map_style: str = "open-street-map"):
     )
     if stats.get("gradient_breakdown"):
         st.caption(f"Gradient breakdown: {stats['gradient_breakdown']}")
+
+
+def draw_walkthrough_view(paths: dict, active_params: dict, map_style: str = "open-street-map"):
+    """A narrated, top-to-bottom walkthrough of the whole method — graph → MST →
+    merge heights → biggest gap → threshold τ → regions (Pass 1) → walls (Pass 2)
+    → the scale test. Each step reuses the same plots as the detailed views, but
+    in order and with plain-language captions, so the method reads as one story."""
+    from collections import Counter
+    from pipeline.stage6_persistence import kruskal_merges
+
+    s6 = load_json(paths["persistence_stats"]) or {}
+    s7 = load_json(paths["region_stats"]) or {}
+    diag = pd.read_csv(paths["persistence_h0"]) if paths["persistence_h0"].exists() else None
+    if not s6 or diag is None:
+        st.info("Run the pipeline first — the walkthrough reads the completed H0 / region outputs.")
+        return
+
+    thr = s6.get("sharp_threshold")
+    thr_f = float(thr) if thr not in (None, "None") else None
+    ratio = s6.get("gap_dominance_ratio")
+    attr = s6.get("attribute", "?")
+
+    st.markdown(f"### The method in six steps · attribute = **{attr}**")
+    st.caption("Scroll top-to-bottom: how a pile of block-to-block dissimilarities becomes regions "
+               "and walls. Change the attribute or any slider in the sidebar and every step updates.")
+
+    # ── 1 · Graph → MST ──
+    st.markdown("#### 1 · Build the adjacency graph, take its minimum spanning tree")
+    st.markdown(
+        "Every pair of adjacent blocks carries a dissimilarity **d ∈ [0,1]** (the *boundary "
+        "strength*). Blocks are nodes, shared streets are edges. The **minimum spanning tree** keeps "
+        "the n−1 edges along which regions can merge — every other border is a loop-closing spare.")
+    fig1 = _mst_map_fig(paths, map_style)
+    if fig1:
+        st.plotly_chart(fig1, use_container_width=True, config={"scrollZoom": True, "displaylogo": False})
+
+    # ── 2 · Merge heights → barcode ──
+    st.markdown("#### 2 · Read the merge heights (the H0 persistence barcode)")
+    st.markdown(
+        "Sweep a threshold up from 0. Each MST edge, when crossed, **merges** two pieces — an H0 "
+        "death. The sorted death values are the **merge heights**. Long bars = pieces that held out "
+        "to a high dissimilarity (sharp separations); short bars = gentle interior merges.")
+    st.plotly_chart(_persist_barcode_fig(diag, 200), use_container_width=True)
+
+    # ── 3 · Biggest gap → τ ──
+    st.markdown("#### 3 · Find the single biggest gap → the threshold τ")
+    st.markdown(
+        "Sort the merge heights and look at the jumps between consecutive values. **Cut at the single "
+        "largest jump** — this is parameter-free: the number of regions falls out of the one biggest gap.")
+    vals = diag.loc[~diag["infinite"], "death"].to_numpy()
+    figg, _cand = _gap_bar_fig(vals, s6, top_n=20)
+    st.plotly_chart(figg, use_container_width=True, config={"displaylogo": False})
+    clean = ("a **clean, dominant** break" if (ratio or 0) >= 1.5
+             else "a **weak, marginal** break — the field is close to a smooth continuum")
+    st.caption(f"Threshold **τ = {thr}**. The biggest gap is **{ratio}×** the next-largest, so this is "
+               f"{clean}. But the gap-ratio is a rule of thumb — the real test is below.")
+
+    # Elbow / scree view — SHOWS why that peak was chosen (and whether it stands out).
+    _elbow = _elbow_fig(vals, s6)
+    if _elbow is not None:
+        st.plotly_chart(_elbow, use_container_width=True, config={"displaylogo": False})
+        st.caption(
+            "Zoomed to the neighbourhood of the cut: each step is one boundary, and the **red riser** is "
+            "the widest jump — where τ sits (**red band = sharp**, above; grey = gradual, below). If the "
+            "red riser **towered** over the blue ones you'd have a clean split (the textbook "
+            "`[…0.83, 0.2…]` case). Here it's **barely taller** than its neighbours — a smooth gradient — "
+            "which is why the bootstrap below, not the gap alone, is the real arbiter.")
+
+    # ── 3b · Step 4b: is the break real? (bottleneck bootstrap) ──
+    st.markdown("##### 3b · Is that break real? — Step 4b bootstrap significance")
+    st.markdown(
+        "The single largest gap is *always* somewhere; the question is whether it is bigger than the "
+        "data's own sampling noise. We **resample the parcels inside every block** (with replacement), "
+        "re-aggregate each block, recompute the merge heights, and see how far the persistence diagram "
+        "wobbles (bottleneck distance). The break is accepted only if its **gap exceeds 2× the 95 % "
+        "wobble band** — parameter-free, no `break_dominance`.")
+    bs = s6.get("bootstrap_significance") or st.session_state.get("uni_bootstrap_result")
+    can_run = thr_f is not None
+    if st.button("▶ Run bootstrap significance test (~15 s, B = 100)", disabled=not can_run,
+                 key="run_bootstrap_wt"):
+        with st.spinner("Resampling parcels, recomputing the MST merge heights ×100…"):
+            from pipeline import stage6_persistence as _s6
+            eb = pd.read_csv(paths["boundary_network"])
+            eb["block_a"] = eb["block_a"].astype(str); eb["block_b"] = eb["block_b"].astype(str)
+            obs = [m[0] for m in _s6.kruskal_merges(eb)]
+            _s5 = load_json(cfg.PROCESSED_DIR / "stage5_stats.json") or {}
+            bs = _s6.bootstrap_break_significance(
+                attribute=s6.get("attribute", "all"),
+                value_transform=_s5.get("value_transform", cfg.VALUE_TRANSFORM_DEFAULT),
+                outlier_sd_trim=float(active_params.get("outlier_sd_trim", cfg.OUTLIER_SD_TRIM_DEFAULT)),
+                observed_deaths=obs, n_bootstrap=cfg.N_BOOTSTRAP_DEFAULT)
+            st.session_state["uni_bootstrap_result"] = bs
+            try:  # persist so it survives reloads
+                sp = paths["persistence_stats"]
+                d = json.loads(sp.read_text()); d["bootstrap_significance"] = bs
+                sp.write_text(json.dumps(d, indent=2, default=str))
+            except Exception:
+                pass
+    if bs:
+        if bs["significant"]:
+            st.success(f"✅ **Break is SIGNIFICANT** — gap **{bs['observed_gap']:.3f}** exceeds the "
+                       f"95 % band 2·q = **{bs['band_2q']:.3f}** (p = {bs['p_value']}, B = {bs['n_bootstrap']}). "
+                       "The partition is supported by the data.")
+        else:
+            st.warning(f"⚠️ **Break is NOT significant** — gap **{bs['observed_gap']:.3f}** is only "
+                       f"**{bs['effect_ratio']}×** the 95 % band 2·q = **{bs['band_2q']:.3f}** "
+                       f"(p = {bs['p_value']}, B = {bs['n_bootstrap']}). The gap sits *inside* the "
+                       "parcel-resampling noise — treat this partition as weak / not a real regionalisation.")
+        b = st.columns(4)
+        b[0].metric("Observed gap", f"{bs['observed_gap']:.3f}")
+        b[1].metric("95 % band (2·q)", f"{bs['band_2q']:.3f}")
+        b[2].metric("gap ÷ band", f"{bs['effect_ratio']}×")
+        b[3].metric("p-value", f"{bs['p_value']}")
+    elif can_run:
+        st.caption("Not run yet — click the button above.")
+    else:
+        st.caption("No break to test (percentile mode / no dominant gap).")
+
+    # ── 4 · Cut at τ → regions (Pass 1) ──
+    st.markdown("#### 4 · Cut at τ → the regions (Pass 1)")
+    st.markdown(
+        "Remove every MST edge above τ. The tree falls into a **forest**; its connected components are "
+        "the regions. This decides *how many* regions and *where* — on the clean merge heights only.")
+    geo_path = cfg.DERIVED_DIR / "blocks.geojson"
+    bn_path = paths["boundary_network"]
+    if geo_path.exists() and bn_path.exists() and thr_f is not None:
+        geo = _blocks_geojson(str(geo_path), geo_path.stat().st_mtime)
+        all_blocks = [f["properties"]["block_id"] for f in geo["features"]]
+        edges_bn = pd.read_csv(bn_path)
+        roots = _filtration_components(edges_bn, all_blocks, thr_f)
+        size = Counter(roots.values())
+        big = [r for r, _ in size.most_common() if size[r] > 1][:12]
+        rank = {r: i + 1 for i, r in enumerate(big)}
+
+        def _rlab(b):
+            r = roots[b]
+            if size[r] == 1:
+                return "single block"
+            return f"Region {rank[r]}" if r in rank else "smaller region"
+
+        dfp = pd.DataFrame({"block_id": all_blocks, "region": [_rlab(b) for b in all_blocks]})
+        cats = [f"Region {i}" for i in range(1, len(big) + 1)] + ["smaller region", "single block"]
+        palette = (px.colors.qualitative.Light24 + px.colors.qualitative.Set3)[:len(big)]
+        cmap = dict(zip(cats, list(palette) + ["#9aa4b2", "#edf0f3"]))
+        cent = pd.read_csv(cfg.DERIVED_DIR / "block_centroids.csv")
+        rfig = px.choropleth_mapbox(
+            dfp, geojson=geo, locations="block_id", featureidkey="properties.block_id",
+            color="region", category_orders={"region": cats}, color_discrete_map=cmap,
+            mapbox_style=map_style, zoom=11.2, opacity=0.75,
+            center={"lat": float(cent["lat"].mean()), "lon": float(cent["lon"].mean())})
+        rfig.update_layout(height=620, margin={"l": 0, "r": 0, "t": 0, "b": 0}, showlegend=False)
+        st.plotly_chart(rfig, use_container_width=True, config={"scrollZoom": True, "displaylogo": False})
+    st.caption(f"→ **{s7.get('n_regions', '?')} regions** "
+               f"({s7.get('n_regions_multi_block', '?')} multi-block, "
+               f"{s7.get('n_singleton_regions', '?')} single blocks). "
+               "Drag τ yourself in the **Map → Filtration patches** layer to watch this form.")
+
+    # ── 5 · Walls from ALL borders (Pass 2) ──
+    st.markdown("#### 5 · Inventory the walls from *all* borders (Pass 2)")
+    st.markdown(
+        "The MST cut only a few edges, but the actual walls between regions are more: **every border "
+        "whose two sides landed in different regions**. Pass 2 recovers the sharp walls the MST dropped "
+        "as loop-closing spares — the crucial completeness fix.")
+    mst_cuts = sum(1 for d, _, _ in kruskal_merges(edges_bn) if thr_f is not None and d > thr_f) \
+        if (bn_path.exists() and thr_f is not None) else 0
+    n_walls = s7.get("n_regional_walls", 0)
+    m = st.columns(3)
+    m[0].metric("MST cut edges", f"{mst_cuts:,}")
+    m[1].metric("Regional walls (Pass 2)", f"{n_walls:,}")
+    m[2].metric("Recovered by Pass 2", f"{max(n_walls - mst_cuts, 0):,}",
+                help="Between-region borders the MST discarded and Pass 2 restored.")
+
+    # ── 6 · Two scales of wall (Step 7b) ──
+    st.markdown("#### 6 · Two scales of wall — the scale test (Step 7b)")
+    st.markdown(
+        "Some sharp borders divide two regions (**macro** walls); others are equally sharp but sit "
+        "*inside* one region, bypassable by a detour (**micro**, internal sharp edges). The crime test "
+        "runs on macro-only vs. macro+micro — a **scale test** of how boundaries channel crime.")
+    figs, (nreg, nint) = _scale_test_map_fig(paths, map_style)
+    if figs:
+        st.plotly_chart(figs, use_container_width=True, config={"scrollZoom": True, "displaylogo": False})
+        st.caption(f"Red = **regional walls** (macro, {nreg}); orange = **internal sharp edges** "
+                   f"(micro, {nint}). `W_region ⊆ W_local`; the orange set is exactly their difference.")
+
+    st.divider()
+    st.caption("Detailed, interactive versions of every step live in the other views: **Persistence** "
+               "(MST-on-map, barcode, gap chart, merge tree), **Map → Filtration patches** (drag τ), and "
+               "**Regions** (the scale test).")
+
+
+@st.cache_data(show_spinner=False)
+def _boundary_crime_summary(bn_mtime, seg_mtime, bn_path, seg_path, tau, attr, crime_type):
+    """Sharp-vs-interior crime counts at the run's τ + the excess (baseline-corrected)
+    comparison. Reproduces the reference's raw ratio AND shows what the correction does."""
+    from pipeline import boundary_edges as css
+    edges = css.load_edges(bn_path, seg_path, attr)
+    if edges.empty:
+        return None
+    edges = edges.assign(cls=css.classify_edges(edges, tau))
+    blocks = pd.unique(pd.concat([edges.block_a, edges.block_b], ignore_index=True))
+    idx = {b: i for i, b in enumerate(blocks)}
+    nb = len(blocks)
+    ai = edges.block_a.map(idx).to_numpy()
+    bi = edges.block_b.map(idx).to_numpy()
+    cr = edges.crime_count.to_numpy(dtype=float)
+    ssum = np.bincount(ai, cr, nb) + np.bincount(bi, cr, nb)
+    cnt = np.bincount(ai, None, nb) + np.bincount(bi, None, nb)
+    base = np.divide(ssum, cnt, out=np.zeros(nb), where=cnt > 0)
+    edges = edges.assign(excess=cr - (base[ai] + base[bi]) / 2.0)
+
+    def agg(mask):
+        n = int(mask.sum())
+        c = int(edges.loc[mask, "crime_count"].sum())
+        return {"n": n, "crimes": c, "rate": (c / n if n else 0.0),
+                "excess": float(edges.loc[mask, "excess"].mean()) if n else float("nan")}
+
+    sharp = edges.cls.isin(["wall", "bypassed"])
+    return {"attribute": attr, "tau": float(tau), "crime_type": crime_type,
+            "total_crimes": int(cr.sum()), "total_segs": int(len(edges)),
+            "sharp": agg(sharp), "wall": agg(edges.cls == "wall"),
+            "bypassed": agg(edges.cls == "bypassed"), "interior": agg(edges.cls == "gentle")}
+
+
+def draw_boundary_crime_summary(paths: dict, active_params: dict):
+    """Per-run headline panel: how many crimes / segments on sharp boundaries vs
+    interior, the raw ratio (the reference's '+X% on boundaries'), and the
+    baseline-corrected reading that shows whether it is a real edge effect."""
+    bn = paths["boundary_network"]
+    seg = paths.get("segment_counts")
+    s6 = load_json(paths["persistence_stats"]) or {}
+    thr = s6.get("sharp_threshold")
+    attr = active_params.get("boundary_attribute", "value")
+    crime = str(active_params.get("crime_type", "?"))
+    if not (bn.exists() and seg and seg.exists()) or thr in (None, "None"):
+        return
+    s = _boundary_crime_summary(bn.stat().st_mtime, seg.stat().st_mtime, str(bn), str(seg),
+                                float(thr), attr, crime)
+    if s is None:
+        return
+    sh, it = s["sharp"], s["interior"]
+    ratio = (sh["rate"] / it["rate"]) if it["rate"] else float("nan")
+    exc_diff = sh["excess"] - it["excess"]
+    with st.expander(f"📊 Boundary × crime — this run (attribute = {attr} · crime = {crime} · τ = {s['tau']:.3f})",
+                     expanded=True):
+        c = st.columns(4)
+        c[0].metric("Sharp‑boundary segments", f"{sh['n']:,}", f"{sh['crimes']:,} crimes", delta_color="off")
+        c[1].metric("Interior segments", f"{it['n']:,}", f"{it['crimes']:,} crimes", delta_color="off")
+        c[2].metric("Crime / segment (raw)", f"{sh['rate']:.3f} vs {it['rate']:.3f}",
+                    f"{100 * (ratio - 1):+.0f}% on sharp", delta_color="off")
+        c[3].metric("Baseline‑corrected", "≈ null" if exc_diff <= 0 else "higher on sharp",
+                    f"excess {sh['excess']:+.3f} vs {it['excess']:+.3f}", delta_color="off")
+        df = pd.DataFrame([
+            {"class": "SHARP boundaries (walls + bypassable)", "segments": sh['n'], "crimes": sh['crimes'], "per seg": round(sh['rate'], 3)},
+            {"class": "    ├─ regional walls", "segments": s['wall']['n'], "crimes": s['wall']['crimes'], "per seg": round(s['wall']['rate'], 3)},
+            {"class": "    └─ internal (bypassable)", "segments": s['bypassed']['n'], "crimes": s['bypassed']['crimes'], "per seg": round(s['bypassed']['rate'], 3)},
+            {"class": "INTERIOR (gentle)", "segments": it['n'], "crimes": it['crimes'], "per seg": round(it['rate'], 3)},
+            {"class": "TOTAL", "segments": s['total_segs'], "crimes": s['total_crimes'],
+             "per seg": round(s['total_crimes'] / s['total_segs'], 3) if s['total_segs'] else 0.0},
+        ])
+        st.dataframe(df, hide_index=True, use_container_width=True)
+        st.caption(
+            f"**How the {100 * (ratio - 1):+.0f}% is computed:** *sharp* = walls **+** bypassable combined "
+            f"({sh['n']:,} segs, {sh['crimes']:,} crimes = **{sh['rate']:.3f}**/seg); interior = **{it['rate']:.3f}**/seg. "
+            f"Ratio **{sh['rate']:.3f} ÷ {it['rate']:.3f} = {ratio:.2f}× → {100 * (ratio - 1):+.0f}%**"
+            f"**Corrected:** subtract each edge's adjacent‑block baseline and sharp = "
+            f"**{sh['excess']:+.3f}** vs interior **{it['excess']:+.3f}** → a **location confound, not an edge "
+            "effect** (sharp boundaries sit next to crimier blocks).")
 
 
 def draw_unified_map_view(paths: dict, active_params: dict, map_style: str = "open-street-map"):
@@ -2068,16 +2615,21 @@ def draw_unified_map_view(paths: dict, active_params: dict, map_style: str = "op
     center_lat, center_lon = float(cent["lat"].mean()), float(cent["lon"].mean())
     coords = {str(r.block_id): (r.lat, r.lon) for r in cent.itertuples(index=False)}
 
+    # Headline per-run numbers: crimes/segments on sharp boundaries vs interior.
+    draw_boundary_crime_summary(paths, active_params)
+
     ctrl, mapc = st.columns([1, 3.2], gap="medium")
 
     # ── Left side panel: attribute + layer toggles + (conditional) τ slider ──
     with ctrl:
-        attr_labels = list(BND_ATTRIBUTES.keys())
+        # The map is locked to the LAST RUN's attribute — every layer (patches,
+        # regions, sharp boundaries, nodes, strength) reflects that one attribute,
+        # so nothing here can silently disagree with the regionalization. To analyse
+        # a different attribute, change it in the sidebar and press RUN PIPELINE.
         active_attr = active_params.get("boundary_attribute", "all")
-        default_label = next((lab for lab, c in BND_ATTRIBUTES.items() if c == f"d_{active_attr}"), "All")
-        attribute_label = st.radio("Attribute", attr_labels,
-                                   index=attr_labels.index(default_label), key="uni_attr",
-                                   help="Drives boundary-strength colouring and node colour.")
+        attribute_label = next((lab for lab, c in BND_ATTRIBUTES.items() if c == f"d_{active_attr}"), "All")
+        st.caption(f"Attribute: **{attribute_label}** · from the last run. "
+                   "Change it in the sidebar → RUN PIPELINE to re-regionalise.")
         st.markdown("**Layers**")
         show_streets  = st.checkbox("Streets", value=True, key="uni_streets")
         show_strength = st.checkbox("Boundary strength", value=False, key="uni_strength")
@@ -2086,12 +2638,12 @@ def draw_unified_map_view(paths: dict, active_params: dict, map_style: str = "op
         show_regions  = st.checkbox("Regions", value=False, key="uni_regions")
         show_crime    = st.checkbox("Crime density", value=False, key="uni_crime")
         show_nodes    = st.checkbox("Attribute nodes", value=False, key="uni_nodes")
-        show_props    = st.checkbox("Properties / empty", value=False, key="uni_props")
+      
         show_hover    = st.checkbox("Boundary hover", value=False, key="uni_hover")
 
         # Filtration prerequisites + τ slider live in the panel (only when ticked).
         filt_ready = False
-        tau = topn = geo = all_blocks = merges_d = edges = None
+        tau = topn = geo = all_blocks = merges_d = edges = heur_thr = None
         n_blocks = 0
         if show_filt:
             geo_path = cfg.DERIVED_DIR / "blocks.geojson"
@@ -2105,10 +2657,40 @@ def draw_unified_map_view(paths: dict, active_params: dict, map_style: str = "op
                 if "boundary_strength" not in edges.columns:
                     edges["boundary_strength"] = edges["d_all"]
                 dmax = float(edges["boundary_strength"].max())
+                hi = round(dmax, 2)
+
+                # The heuristic's natural-break threshold (Stage 6). Snapping τ here
+                # turns the filtration patches INTO the Stage-7 region partition.
+                pstats = load_json(paths["persistence_stats"]) or {}
+                _ht = pstats.get("sharp_threshold")
+                try:
+                    heur_thr = float(_ht) if _ht not in (None, "None") else None
+                except (TypeError, ValueError):
+                    heur_thr = None
+                if heur_thr is not None:
+                    heur_thr = max(0.0, min(round(heur_thr, 2), hi))
+
+                # Keep τ inside the current attribute's range across reruns.
+                if "uni_tau" not in st.session_state:
+                    st.session_state["uni_tau"] = round(float(np.median(merges_d)), 2)
+                st.session_state["uni_tau"] = float(min(max(st.session_state["uni_tau"], 0.0), hi))
+
                 st.markdown("*filtration*")
-                tau = st.slider("τ  (glue blocks with d ≤ τ)", 0.0, round(dmax, 2),
-                                round(float(np.median(merges_d)), 2), 0.01, key="uni_tau")
+                snap = st.button(
+                    (f"Snap τ to heuristic threshold (d = {heur_thr:.2f})"
+                     if heur_thr is not None else "Snap τ to heuristic threshold"),
+                    disabled=(heur_thr is None), use_container_width=True,
+                    help="Jump τ to the natural break the heuristic chose. At that τ the "
+                         "filtration patches ARE the regions — one big patch plus the enclaves "
+                         "carved out by sharp boundaries.")
+                if snap and heur_thr is not None:
+                    st.session_state["uni_tau"] = float(heur_thr)
+
+                tau = st.slider("τ  (glue blocks with d ≤ τ)", 0.0, hi, step=0.01, key="uni_tau")
                 topn = st.slider("Patches to colour", 5, 30, 12, 1, key="uni_topn")
+                if heur_thr is None:
+                    st.caption("No dominant gap for this attribute → no heuristic threshold "
+                               "(the whole network is one region).")
                 filt_ready = True
             else:
                 st.caption("Filtration needs the boundary network + blocks.geojson.")
@@ -2142,6 +2724,8 @@ def draw_unified_map_view(paths: dict, active_params: dict, map_style: str = "op
             fig.add_trace(tr)
         n_comp = n_blocks - int(np.searchsorted(merges_d, tau, side="right"))
         notes.append(f"τ={tau:.2f} → {n_comp:,} patches")
+        if heur_thr is not None and abs(float(tau) - float(heur_thr)) < 1e-9:
+            notes.append("**= the region partition** (τ at the heuristic threshold)")
 
     # ── 2) Streets (base) ──
     if show_streets and streets is not None:
@@ -2170,31 +2754,34 @@ def draw_unified_map_view(paths: dict, active_params: dict, map_style: str = "op
     # ── 5) Regions (carved-out enclaves + red certificate lines) ──
     if show_regions:
         ra_p, sum_p, bnd_p = paths["region_assignments"], paths["region_summary"], paths["region_boundaries"]
-        if ra_p.exists() and sum_p.exists():
-            ra = pd.read_csv(ra_p).dropna(subset=["lat", "lon"])
-            summary = pd.read_csv(sum_p)
-            bnd = pd.read_csv(bnd_p) if bnd_p.exists() else pd.DataFrame()
-            if not ra.empty and not summary.empty:
-                big_id = int(summary.sort_values("n_blocks", ascending=False)["region_id"].iloc[0])
-                small = ra[ra["region_id"] != big_id]
-                if not bnd.empty:
-                    inter = bnd[bnd["inter_region"].astype(bool)] if "inter_region" in bnd.columns else bnd
-                    bx, by = [], []
-                    for r in inter.itertuples(index=False):
-                        ca, cb = coords.get(str(r.block_a)), coords.get(str(r.block_b))
-                        if ca and cb:
-                            by.extend([ca[0], cb[0], None]); bx.extend([ca[1], cb[1], None])
-                    if bx:
-                        fig.add_trace(go.Scattermapbox(
-                            lat=by, lon=bx, mode="lines", line={"color": "#d62728", "width": 2.5},
-                            name="Region boundary (certificate)", hoverinfo="skip"))
-                if not small.empty:
+        ra = _read_csv_or_empty(ra_p)
+        summary = _read_csv_or_empty(sum_p)
+        bnd = _read_csv_or_empty(bnd_p)
+        if {"lat", "lon"}.issubset(ra.columns):
+            ra = ra.dropna(subset=["lat", "lon"])
+        if not ra.empty and not summary.empty and "region_id" in summary.columns:
+            big_id = int(summary.sort_values("n_blocks", ascending=False)["region_id"].iloc[0])
+            small = ra[ra["region_id"] != big_id]
+            if small.empty and bnd.empty:
+                notes.append("Regions: 1 region — no enclaves for this attribute")
+            if not bnd.empty:
+                inter = bnd[bnd["inter_region"].astype(bool)] if "inter_region" in bnd.columns else bnd
+                bx, by = [], []
+                for r in inter.itertuples(index=False):
+                    ca, cb = coords.get(str(r.block_a)), coords.get(str(r.block_b))
+                    if ca and cb:
+                        by.extend([ca[0], cb[0], None]); bx.extend([ca[1], cb[1], None])
+                if bx:
                     fig.add_trace(go.Scattermapbox(
-                        lat=small["lat"], lon=small["lon"], mode="markers",
-                        marker={"size": 9, "color": small["region_id"], "colorscale": "Turbo",
-                                "showscale": False},
-                        text=[f"region {r}" for r in small["region_id"]], hoverinfo="text",
-                        name="Carved-out regions"))
+                        lat=by, lon=bx, mode="lines", line={"color": "#d62728", "width": 2.5},
+                        name="Region boundary (certificate)", hoverinfo="skip"))
+            if not small.empty:
+                fig.add_trace(go.Scattermapbox(
+                    lat=small["lat"], lon=small["lon"], mode="markers",
+                    marker={"size": 9, "color": small["region_id"], "colorscale": "Turbo",
+                            "showscale": False},
+                    text=[f"region {r}" for r in small["region_id"]], hoverinfo="text",
+                    name="Carved-out regions"))
         else:
             st.caption("Regions layer needs a completed run (region_assignments.csv).")
 
@@ -2211,12 +2798,12 @@ def draw_unified_map_view(paths: dict, active_params: dict, map_style: str = "op
             for t in _attribute_nodes_traces(blocks, attr_code):
                 fig.add_trace(t)
 
-    # ── 8) Properties-per-block (count + zero-property blocks) ──
-    if show_props:
-        blocks = _load_block_overlay()
-        if blocks is not None:
-            for t in _property_nodes_traces(blocks):
-                fig.add_trace(t)
+    # # ── 8) Properties-per-block (count + zero-property blocks) ──
+    # if show_props:
+    #     blocks = _load_block_overlay()
+    #     if blocks is not None:
+    #         for t in _property_nodes_traces(blocks):
+    #             fig.add_trace(t)
 
     # ── 9) Boundary hover (invisible midpoint markers) ──
     if show_hover and streets is not None and bnet is not None:
@@ -2234,7 +2821,7 @@ def draw_unified_map_view(paths: dict, active_params: dict, map_style: str = "op
     fig.update_layout(
         mapbox={"style": map_style, "zoom": 11.4, "center": {"lat": center_lat, "lon": center_lon}},
         margin={"l": 0, "r": 0, "t": 0, "b": 0}, height=820,
-        legend={"orientation": "h", "y": 0.99, "x": 0.01, "bgcolor": "rgba(255,255,255,0.8)",
+        legend={"orientation": "h", "y": 0.99, "x": 0.01, "bgcolor": "rgba(255,255,255,0.85)", "font": {"color": "#111"},
                 "bordercolor": "rgba(0,0,0,0.2)", "borderwidth": 1},
     )
     with mapc:
@@ -2329,43 +2916,51 @@ def sidebar_controls(all_runs: list[dict], info: dict) -> dict:
         with st.expander("Why this parameter?"):
             st.write(info["outlier_sd_trim"])
 
-        # Boundary scaling + threshold (Stages 5–6).
-        with st.expander("Boundary scaling & threshold"):
-            value_transform = st.radio(
-                "Value scaling", list(cfg.VALUE_TRANSFORM_CHOICES),
-                index=list(cfg.VALUE_TRANSFORM_CHOICES).index(cfg.VALUE_TRANSFORM_DEFAULT),
-                horizontal=True,
-                help="Property value is extremely heavy-tailed (a few $0.3-1B commercial mega-blocks). "
-                     "'raw' lets them saturate every neighbour; 'winsor' clips the tail; 'log' uses the log scale.",
-            )
+        # Value dissimilarity (Stage 5) is COMMITTED to raw |Δv|/max — a bounded
+        # relative measure, so this is no longer a user knob (winsor ≈ raw at
+        # r=0.99; log over-compresses — see config). winsor/log stay as CLI-only
+        # robustness options.
+        value_transform = cfg.VALUE_TRANSFORM_DEFAULT
+        if boundary_attribute in ("value", "all"):
+            st.caption("Value dissimilarity: **|Δv|/max** (raw, committed). Robustness: "
+                       "winsor ≈ raw (r = 0.99); log over-compresses.")
+
+        # Boundary threshold (Stage 6) — the method that separates sharp from
+        # gradual. single_gap is primary & parameter-free; the mode-specific knobs
+        # appear ONLY for the mode that actually uses them.
+        with st.expander("Boundary threshold (Stage 6)"):
             threshold_mode = st.radio(
-                "Boundary threshold", list(cfg.THRESHOLD_MODE_CHOICES),
+                "Method", list(cfg.THRESHOLD_MODE_CHOICES),
                 index=list(cfg.THRESHOLD_MODE_CHOICES).index(cfg.THRESHOLD_MODE_DEFAULT),
                 horizontal=True,
-                help="'gap' = dominant-gap heuristic (reports nothing when transitions are smooth). "
-                     "'percentile' = flag the top tail of edges as boundaries (use when the data is a "
-                     "smooth continuum but the high-dissimilarity tail is still meaningful).",
+                help="single_gap = current, parameter-free: cut at the single largest gap in the merge "
+                     "heights; test the break with the Step-4b bootstrap. gap = legacy dominant-gap "
+                     "heuristic (uses break_dominance). percentile = flag the top tail of edges.",
             )
-            sharp_percentile = st.slider(
-                "sharp_percentile (percentile mode)", 80.0, 99.0, float(cfg.SHARP_PERCENTILE), 1.0,
-                help="In percentile mode, edges above this percentile of dissimilarity are boundaries "
-                     "(95 → top 5%).",
-            )
-
-        # Forest filtration (Stage 6) — natural-break options.
-        with st.expander("Forest filtration options"):
-            noise_floor_pct = st.slider("noise_floor_pct", 1.0, 25.0, 10.0, 1.0,
-                                        help="Ignore breaks among the lowest merge dissimilarities (interior noise).")
-            break_dominance = st.slider("break_dominance", 1.0, 10.0, 2.0, 0.25,
-                                        help="A gap is a natural break only if it is at least this many times the "
-                                             "next-largest gap. Higher = stricter (fewer branches). For an attribute "
-                                             "with a very dominant gap (e.g. 'All' ≈ 6.6×) you must exceed that ratio "
-                                             "to remove the break — so the result is flat below it.")
-            max_branches = st.slider("max_branches", 2, 20, 6, 1,
-                                     help="Safety guardrail only — the number of branches is decided by the data "
-                                          "(the dominant-gap test stops on its own). This cap rarely binds: for "
-                                          "Vancouver the data yields ≤3 breaks even with the cap at 50. To get MORE "
-                                          "branches, LOWER break_dominance (the significance threshold), not this.")
+            noise_floor_pct = st.slider(
+                "noise_floor_pct", 1.0, 25.0, 10.0, 1.0,
+                help="Ignore gaps among the lowest merge dissimilarities (interior noise).")
+            if threshold_mode == "single_gap":
+                st.caption("✓ **Parameter-free.** The cut is the single largest gap — no break_dominance. "
+                           "Test whether it is real with the bootstrap in **How it works → 3b**.")
+                break_dominance, max_branches = 2.0, 6                # unused by single_gap
+                sharp_percentile = float(cfg.SHARP_PERCENTILE)         # unused by single_gap
+            elif threshold_mode == "gap":
+                st.caption("⚠️ **Legacy heuristic** — superseded by the Step-4b bootstrap; kept for comparison.")
+                break_dominance = st.slider(
+                    "break_dominance", 1.0, 10.0, 2.0, 0.25,
+                    help="A gap counts as a break only if it is ≥ this × the next-largest gap. "
+                         "Higher = stricter (fewer branches).")
+                max_branches = st.slider(
+                    "max_branches", 2, 20, 6, 1,
+                    help="Safety cap on the number of branches; the data usually stops first.")
+                sharp_percentile = float(cfg.SHARP_PERCENTILE)
+            else:  # percentile
+                st.caption("Flags the top tail of edges as boundaries (smooth-continuum fallback).")
+                sharp_percentile = st.slider(
+                    "sharp_percentile", 80.0, 99.0, float(cfg.SHARP_PERCENTILE), 1.0,
+                    help="Edges above this percentile of dissimilarity are boundaries (95 → top 5%).")
+                break_dominance, max_branches = 2.0, 6
 
         # Analysis settings
         crime_types = get_crime_types()
@@ -2442,7 +3037,7 @@ def main():
         )
 
     # Top-level view switcher (buttons) — each renders large in the main area.
-    VIEWS = ["Map", "Sharp boundaries", "Boundary strength", "Persistence", "Filtration", "Regions", "Crime map", "Statistics & data"]
+    VIEWS = ["How it works", "Map", "Sharp boundaries", "Boundary strength", "Persistence", "Filtration", "Regions", "Crime map", "Statistics & data"]
     nav_l, nav_r = st.columns([3, 1])
     with nav_l:
         view = st.radio("View", VIEWS, horizontal=True, label_visibility="collapsed")
@@ -2451,8 +3046,12 @@ def main():
     map_style = MAP_STYLES[base_label]
     st.divider()
 
+    # ── View: How it works (narrated method walkthrough) ────────────────
+    if view == "How it works":
+        draw_walkthrough_view(paths, active_params, map_style=map_style)
+
     # ── View: Map (all layers on one canvas, controls in a left panel) ──
-    if view == "Map":
+    elif view == "Map":
         draw_unified_map_view(paths, active_params, map_style=map_style)
 
     # ── View: Sharp boundaries (H0-classified) ──────────────────────────
@@ -2502,7 +3101,7 @@ def main():
     # ── View: Persistence (barcode / diagram / curve / histogram) ───────
     elif view == "Persistence":
         st.subheader("H0 persistent homology — how the natural threshold is chosen")
-        draw_persistence_view(paths)
+        draw_persistence_view(paths, map_style=map_style)
 
     # ── View: Regions (Step 6 — derived regionalization) ────────────────
     elif view == "Filtration":
