@@ -3,60 +3,60 @@
   "method": "forest_filtration_heuristic_breaks",
   "threshold_mode": "single_gap",
   "params": {
-    "noise_floor_pct": 10.0,
+    "noise_floor_pct": 1.0,
     "break_dominance": 2.0,
     "max_branches": 6,
     "sharp_percentile": 95.0
   },
-  "gap_dominance_ratio": 1.437,
+  "gap_dominance_ratio": 1.016,
   "n_branches": 2,
   "breaks": [
-    0.88935
+    0.83712
   ],
-  "sharp_threshold": 0.88935,
+  "sharp_threshold": 0.83712,
   "noise_floor": 0.0,
   "dominant_gaps": [
-    0.0287
+    0.07479
   ],
   "top_gaps": [
-    0.0287,
-    0.01997,
-    0.01907,
-    0.01345,
-    0.0132,
-    0.01245,
-    0.01179,
-    0.01167,
-    0.01081,
-    0.01071
+    0.07479,
+    0.07358,
+    0.04533,
+    0.0432,
+    0.04112,
+    0.03783,
+    0.03374,
+    0.02571,
+    0.02401,
+    0.02354
   ],
-  "n_merges": 4235,
-  "n_edges": 9299,
-  "n_sharp": 646,
-  "n_gradual": 8653,
-  "pct_sharp": 6.95,
+  "n_merges": 4265,
+  "n_edges": 9102,
+  "n_sharp": 734,
+  "n_gradual": 8368,
+  "pct_sharp": 8.06,
   "branches": [
     {
       "branch": 1,
       "birth": 0.0,
-      "death": 0.875,
-      "persistence": 0.875,
-      "n_merges": 4200,
-      "terminal_block_a": "BLK_02773",
-      "terminal_block_b": "BLK_02839",
-      "lat": 49.25932289862283,
-      "lon": -123.03020471067514
+      "death": 0.79972428366583,
+      "persistence": 0.79972428366583,
+      "n_merges": 4238,
+      "terminal_block_a": "BLK_01200",
+      "terminal_block_b": "BLK_01335",
+      "lat": 49.27156382092254,
+      "lon": -123.14710996367904
     },
     {
       "branch": 2,
-      "birth": 0.8893518518518517,
+      "birth": 0.8371176902851855,
       "death": 1.0,
-      "persistence": 0.11064814814814827,
-      "n_merges": 35,
-      "terminal_block_a": "BLK_00115",
-      "terminal_block_b": "BLK_00270",
-      "lat": 49.285722010368346,
-      "lon": -123.05553473000292
+      "persistence": 0.16288230971481454,
+      "n_merges": 27,
+      "terminal_block_a": "BLK_00025",
+      "terminal_block_b": "BLK_00026",
+      "lat": 49.284371705002044,
+      "lon": -123.09528119547355
     }
   ]
 }

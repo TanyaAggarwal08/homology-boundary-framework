@@ -1,0 +1,20 @@
+{
+  "report_year": "2020",
+  "n_tax_parcels_2020": 93857,
+  "n_parcels_with_geometry": 92639,
+  "n_dropped_no_polygon": 1218,
+  "match_pct": 98.7,
+  "n_with_value": 92420,
+  "n_with_year_built": 91229,
+  "zoning_category_counts": {
+    "residential": 84704,
+    "commercial": 4051,
+    "industrial": 1805,
+    "mixed": 1740,
+    "institutional": 334,
+    "other": 5
+  },
+  "median_value_total": 1784000.0,
+  "median_area_m2": 397.5,
+  "total_units_represented": 213005
+}

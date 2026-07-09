@@ -1,0 +1,12 @@
+{
+  "crime_type": "Theft of Vehicle",
+  "total_input_crimes": 854,
+  "direct_matches": 8,
+  "proximity_tiebreak": 705,
+  "fallback_spatial": 141,
+  "unmatched": 0,
+  "direct_match_rate_pct": 0.936768149882904,
+  "total_matched": 854,
+  "n_graph_edges": 9441,
+  "total_crimes_on_edges": 797
+}

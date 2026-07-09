@@ -1,0 +1,12 @@
+{
+  "crime_type": "Theft of Bicycle",
+  "total_input_crimes": 1987,
+  "direct_matches": 29,
+  "proximity_tiebreak": 1519,
+  "fallback_spatial": 439,
+  "unmatched": 0,
+  "direct_match_rate_pct": 1.4594866633115249,
+  "total_matched": 1987,
+  "n_graph_edges": 9371,
+  "total_crimes_on_edges": 1743
+}

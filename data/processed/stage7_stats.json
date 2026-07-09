@@ -1,21 +1,22 @@
 {
   "attribute": "zoning",
   "derived_from": "forest_filtration_step6",
-  "sharp_threshold": 0.88935,
+  "sharp_threshold": 0.83712,
   "lower_breaks": [],
-  "n_regions": 36,
-  "n_regions_multi_block": 6,
-  "n_singleton_regions": 30,
-  "largest_region_blocks": 4196,
-  "n_blocks": 4236,
-  "n_sharp_edges": 646,
-  "n_inter_region_boundaries": 140,
-  "n_regional_walls": 140,
-  "n_local_sharp": 646,
-  "n_internal_sharp": 506,
-  "n_homogeneous_regions": 0,
+  "n_regions": 28,
+  "n_regions_multi_block": 3,
+  "n_singleton_regions": 25,
+  "largest_region_blocks": 4237,
+  "n_blocks": 4266,
+  "n_sharp_edges": 734,
+  "n_inter_region_boundaries": 89,
+  "n_regional_walls": 89,
+  "n_local_sharp": 734,
+  "n_internal_sharp": 645,
+  "n_homogeneous_regions": 1,
   "gradient_breakdown": {
-    "graded": 6,
-    "isolated": 30
+    "graded": 2,
+    "homogeneous": 1,
+    "isolated": 25
   }
 }

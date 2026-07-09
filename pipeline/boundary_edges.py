@@ -1,89 +1,64 @@
 """
 pipeline/boundary_edges.py — boundary-edge classification helpers.
 
-Small, read-only utilities that join boundary sharpness (d) to per-segment
-crime and label every boundary edge, at a single threshold τ, as one of:
+Slim helpers for the Map view's per-run crime-on-boundary panel. They load the
+boundary network joined with segment B&E crime counts and region labels, then
+classify every edge at the run's threshold τ into:
 
-  • WALL              — d > τ and the two sides sit in DIFFERENT regions
-                        (a real wall at this scale).
-  • SHARP-BUT-BYPASSED— d > τ but the two sides are already in the SAME region
-                        (reachable by a gentler back route).
-  • GENTLE            — d ≤ τ, already dissolved (interior fabric).
-
-Region membership at τ is the single-linkage / H0 filtration (union-find over
-edges with d ≤ τ) — the same structure the rest of the pipeline uses.
-
-Consumed by the Dashboard's per-run "Boundary × crime" summary panel
-(``draw_boundary_crime_summary``). Read-only: consumes boundary_network.csv
-(sharpness) + segment_crime_counts (crime).
+    wall     — sharp (d ≥ τ) AND its two blocks fell in different regions
+    bypassed — sharp (d ≥ τ) but both blocks in the SAME region (a detour exists)
+    gentle   — not sharp (d < τ): an interior edge
 """
-
-from __future__ import annotations
 
 import numpy as np
 import pandas as pd
 
+from pipeline.config import PROCESSED_DIR
 
-def _canon_key(a: str, b: str) -> tuple:
+
+def _canon(a, b):
+    a, b = str(a), str(b)
     return (a, b) if a <= b else (b, a)
 
 
-def load_edges(bn_path, seg_path, attribute: str) -> pd.DataFrame:
-    """Join boundary sharpness (d) to per-segment crime on an unordered block pair.
-
-    d comes from boundary_network's active ``boundary_strength`` (falls back to
-    ``d_<attribute>``); crime + midpoint come from segment_crime_counts."""
+def load_edges(bn_path, seg_path, attr):
+    """Boundary network (one row per adjacent block pair) with the selected
+    attribute's dissimilarity ``d``, the pair's B&E ``crime_count`` and both
+    endpoints' region ids attached. Returns an empty frame if the network is."""
     bn = pd.read_csv(bn_path)
+    if bn.empty:
+        return bn
+    bn["block_a"] = bn["block_a"].astype(str)
+    bn["block_b"] = bn["block_b"].astype(str)
+
+    dcol = "d_all" if attr == "all" else f"d_{attr}"
+    bn["d"] = bn[dcol] if dcol in bn.columns else bn["boundary_strength"]
+
+    # crime counts per canonical pair
     seg = pd.read_csv(seg_path)
-    for df in (bn, seg):
-        df["block_a"] = df["block_a"].astype(str)
-        df["block_b"] = df["block_b"].astype(str)
-    d_col = "boundary_strength" if "boundary_strength" in bn.columns else f"d_{attribute}"
-    bn = bn.assign(key=[_canon_key(a, b) for a, b in zip(bn.block_a, bn.block_b)])
-    seg = seg.assign(key=[_canon_key(a, b) for a, b in zip(seg.block_a, seg.block_b)])
-    m = (bn[["key", d_col]].rename(columns={d_col: "d"})
-         .merge(seg[["key", "crime_count", "segment_midpoint_lat", "segment_midpoint_lon"]],
-                on="key", how="inner"))
-    m["block_a"] = [k[0] for k in m.key]
-    m["block_b"] = [k[1] for k in m.key]
-    m = m.rename(columns={"segment_midpoint_lat": "lat", "segment_midpoint_lon": "lon"})
-    return m.drop(columns=["key"]).reset_index(drop=True)
+    seg["_pair"] = [_canon(a, b) for a, b in zip(seg["block_a"], seg["block_b"])]
+    crime = seg.groupby("_pair")["crime_count"].sum()
+    bn["_pair"] = [_canon(a, b) for a, b in zip(bn["block_a"], bn["block_b"])]
+    bn["crime_count"] = bn["_pair"].map(crime).fillna(0.0)
+
+    # region labels for both endpoints (present after Stage 7)
+    ra_path = PROCESSED_DIR / "region_assignments.csv"
+    if ra_path.exists():
+        ra = pd.read_csv(ra_path)
+        rmap = dict(zip(ra["block_id"].astype(str), ra["region_id"]))
+        bn["region_a"] = bn["block_a"].map(rmap)
+        bn["region_b"] = bn["block_b"].map(rmap)
+    else:
+        bn["region_a"] = np.nan
+        bn["region_b"] = np.nan
+    return bn
 
 
-def _same_component_per_tau(ai, bi, d, taus, nb):
-    """For each τ (ascending), return a boolean array: are the two sides of each
-    edge in the SAME region?  Incremental union-find (edges added as d crosses τ)."""
-    parent = np.arange(nb)
-
-    def find(x):
-        r = x
-        while parent[r] != r:
-            r = parent[r]
-        while parent[x] != r:
-            parent[x], x = r, parent[x]
-        return r
-
-    order = np.argsort(d, kind="stable")
-    ptr = 0
-    out = []
-    for tau in taus:
-        while ptr < order.size and d[order[ptr]] <= tau:
-            e = order[ptr]
-            ra, rb = find(ai[e]), find(bi[e])
-            if ra != rb:
-                parent[ra] = rb
-            ptr += 1
-        roots = np.array([find(i) for i in range(nb)])
-        out.append(roots[ai] == roots[bi])
-    return out
-
-
-def classify_edges(edges: pd.DataFrame, tau: float) -> np.ndarray:
-    """Class of every edge at a single τ: 'wall' / 'bypassed' / 'gentle'."""
-    blocks = pd.unique(pd.concat([edges.block_a, edges.block_b], ignore_index=True))
-    idx = {b: i for i, b in enumerate(blocks)}
-    ai = edges.block_a.map(idx).to_numpy()
-    bi = edges.block_b.map(idx).to_numpy()
-    d = edges.d.to_numpy(dtype=float)
-    same = _same_component_per_tau(ai, bi, d, [float(tau)], len(blocks))[0]
-    return np.where(d <= tau, "gentle", np.where(same, "bypassed", "wall"))
+def classify_edges(edges, tau):
+    """Label each edge wall / bypassed / gentle at threshold ``tau``."""
+    d = edges["d"].to_numpy(dtype=float)
+    sharp = d >= float(tau)
+    same_region = ((edges["region_a"] == edges["region_b"])
+                   & edges["region_a"].notna()).to_numpy()
+    cls = np.where(~sharp, "gentle", np.where(same_region, "bypassed", "wall"))
+    return pd.Series(cls, index=edges.index)

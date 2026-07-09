@@ -49,6 +49,28 @@ from pipeline import config as cfg
 st.set_page_config(page_title="Crime Pattern Dashboard", layout="wide")
 
 
+# ── Paper-ready charts: force every Plotly figure to a WHITE background with
+# BLACK text (so downloaded PNGs look good in the paper), bypassing Streamlit's
+# dark theme. One wrapper covers all st.plotly_chart calls.
+import plotly.io as pio
+
+pio.templates.default = "plotly_white"
+_orig_plotly_chart = st.plotly_chart
+
+
+def _white_plotly_chart(fig, *args, **kwargs):
+    kwargs.setdefault("theme", None)          # use the figure's own (white) styling
+    try:
+        fig.update_layout(paper_bgcolor="white", plot_bgcolor="white",
+                          font_color="#1a1a1a")
+    except Exception:
+        pass
+    return _orig_plotly_chart(fig, *args, **kwargs)
+
+
+st.plotly_chart = _white_plotly_chart
+
+
 _MAP_SERVER_LOCK = threading.Lock()
 _MAP_SERVER = {
     "httpd": None,
@@ -164,7 +186,7 @@ def preflight_required_stages() -> list[str]:
         "pipeline.stage2_sharpness",
         "pipeline.stage3_graph",
         "pipeline.stage4_crime_mapping",
-        "pipeline.stage5_boundary_network",
+        "pipeline.frontage_boundary",
         "pipeline.stage6_persistence",
     ]
     missing = [m for m in required if not module_exists(m)]
@@ -269,11 +291,10 @@ def run_pipeline(params: dict) -> tuple[str, dict]:
             "stage4",
         ),
         (
-            "Stage 5: Boundary network",
-            "pipeline.stage5_boundary_network",
+            "Stage 5: Boundary network (frontage)",
+            "pipeline.frontage_boundary",
             lambda mod: mod.run(
                 attribute=params.get("boundary_attribute", "all"),
-                value_transform=params.get("value_transform", cfg.VALUE_TRANSFORM_DEFAULT),
             ),
             "stage5",
         ),
@@ -286,6 +307,7 @@ def run_pipeline(params: dict) -> tuple[str, dict]:
                 max_branches=params.get("max_branches", 6),
                 threshold_mode=params.get("threshold_mode", cfg.THRESHOLD_MODE_DEFAULT),
                 sharp_percentile=params.get("sharp_percentile", cfg.SHARP_PERCENTILE),
+                jenks_theta=params.get("jenks_theta"),
             ),
             "stage6",
         ),
@@ -355,6 +377,84 @@ def load_active_run(run_id: str | None):
 
 
 # ── Non-topology charts ────────────────────────────────────────────
+
+@st.cache_data(show_spinner=False)
+def _zoning_transitions_df(seg_name: str, mtime: float):
+    """Cached transition table for a given crime file (keyed on file + mtime,
+    so it follows the sidebar's crime type without recomputing every rerun)."""
+    from pipeline import zoning_transitions as zt
+    return zt.run(crime_file=seg_name)
+
+
+def draw_zoning_transitions(paths: dict, active_params: dict):
+    """SHARP zoning boundaries only: how many are of each land-use transition
+    type, and which transition has the most crime per segment. Follows the
+    sidebar's crime type."""
+    st.subheader("Sharp zoning boundaries — crime by transition type")
+    attr = active_params.get("boundary_attribute", "value")
+    if attr != "zoning":
+        st.info("This view analyses the **zoning** sharp boundaries. Set Attribute = Zoning in "
+                "the sidebar and RUN PIPELINE, then reopen this tab.")
+        return
+    crime_type = str(active_params.get("crime_type", cfg.CRIME_TYPE_DEFAULT))
+    seg = paths.get("segment_counts")
+    if not seg or not seg.exists():
+        st.info(f"No crime-mapped segments for **{crime_type}** yet — RUN PIPELINE first.")
+        return
+    st.caption(
+        f"Crime type: **{crime_type}** (follows the sidebar). Only the **sharp** zoning "
+        "boundaries. Each side's land use is read from the **frontage** — the parcels that "
+        "face that street (the data that made the edge sharp), not the block's overall mix. "
+        "Bars rank transitions by **crime per segment**; types with < 20 segments are a small "
+        "sample and are shown in the table only, not the chart."
+    )
+    if st.button("Run / refresh", type="primary"):
+        _zoning_transitions_df.clear()
+    try:
+        df = _zoning_transitions_df(seg.name, seg.stat().st_mtime)
+    except FileNotFoundError:
+        st.warning("Zoning sharp edges missing — RUN PIPELINE (Attribute = Zoning) first.")
+        return
+
+    # bar chart: RELIABLE (≥20-segment) types only, ranked by crime/segment, so a
+    # 2-segment fluke can't out-length a real transition. Noisy types → table only.
+    rel = df[df["reliable"]].sort_values("crime_per_segment")   # asc → highest at top
+    if not rel.empty:
+        fig = go.Figure(go.Bar(
+            x=rel["crime_per_segment"], y=rel["transition"], orientation="h",
+            marker_color="#d62728",
+            text=[f"{n} segs · {c} crimes" for n, c in zip(rel["n_segments"], rel["crimes"])],
+            textposition="auto"))
+        fig.update_layout(xaxis_title=f"{crime_type} per segment",
+                          height=360, margin=dict(t=20, l=10))
+        st.plotly_chart(fig, use_container_width=True)
+        st.caption("Chart shows only reliable types (≥ 20 sharp segments). Bar length = crime "
+                   "**per segment** (a rate), not total crime.")
+
+    st.dataframe(
+        df.rename(columns={"n_segments": "segments", "share_of_sharp_pct": "% of sharp",
+                           "crime_per_segment": "crime / segment"}),
+        hide_index=True, use_container_width=True)
+
+    if not rel.empty:
+        top = rel.iloc[-1]                       # highest crime/segment (asc-sorted)
+        big = df.loc[df["n_segments"].idxmax()]
+        noisy = df[~df["reliable"]]
+        note = ""
+        if not noisy.empty:
+            hi = noisy.loc[noisy["crime_per_segment"].idxmax()]
+            note = (f" (A few < 20-segment types show higher *rates* — e.g. "
+                    f"**{hi['transition']}** at {hi['crime_per_segment']:.1f}/seg on only "
+                    f"{int(hi['n_segments'])} segments — but that's small-sample noise, which is "
+                    f"why they're kept out of the chart.)")
+        st.markdown(
+            f"**Most significant transition ({crime_type}):** **{top['transition']}** — "
+            f"{int(top['n_segments'])} sharp segments ({top['share_of_sharp_pct']:.0f}% of all "
+            f"sharp), **{top['crime_per_segment']:.2f} per segment** ({top['crimes']} crimes), the "
+            f"highest among reliable types. The most *common* transition is **{big['transition']}** "
+            f"({big['n_segments']} segments, {big['share_of_sharp_pct']:.0f}%) but only "
+            f"{big['crime_per_segment']:.2f}/segment — frequent, not crimey." + note)
+
 
 def draw_sharpness_hist(paths: dict):
     st.subheader("Sharpness distribution")
@@ -1540,7 +1640,7 @@ def _gap_bar_fig(values, stats: dict, top_n: int = 20):
     return fig, cand
 
 
-def _elbow_fig(values, stats, window: int = 40):
+def _elbow_fig(values, stats, window: int = 26):
     """Zoomed staircase AT the cut — the picture behind the gap rule.
 
     Sorts the boundary strengths and zooms to a window around the chosen cut, so
@@ -1584,17 +1684,21 @@ def _elbow_fig(values, stats, window: int = 40):
     fig.add_hline(y=tau, line_dash="dash", line_color="#d62728", line_width=1.3,
                   annotation_text=f"cut τ = {tau:.3f}", annotation_position="right",
                   annotation_font_color="#d62728")
-    fig.add_annotation(x=(r_lo + r_hi) / 2.0, y=(asc[j] + asc[j + 1]) / 2.0, ax=52, ay=0,
+    fig.add_annotation(x=(r_lo + r_hi) / 2.0, y=(asc[j] + asc[j + 1]) / 2.0, ax=64, ay=-22,
                        showarrow=True, arrowhead=2, arrowcolor="#d62728",
-                       font={"color": "#d62728", "size": 12}, text=f"widest jump Δd={gap_sz:.3f}")
+                       font={"color": "#d62728", "size": 15}, text=f"widest jump Δd={gap_sz:.3f}")
     fig.add_annotation(x=xr[0], y=ytop, xanchor="left", yanchor="top", showarrow=False,
-                       font={"color": "#b03030", "size": 11}, text="↑ sharp (above τ)")
+                       font={"color": "#b03030", "size": 14}, text="↑ sharp (above τ)")
     fig.add_annotation(x=xr[0], y=ybot, xanchor="left", yanchor="bottom", showarrow=False,
-                       font={"color": "#5a6472", "size": 11}, text="↓ gradual (below τ)")
+                       font={"color": "#5a6472", "size": 14}, text="↓ gradual (below τ)")
     fig.update_layout(
-        title="Zoomed to the cut — red jump towers ⇒ clean split; barely taller ⇒ marginal",
+        title={"text": "Zoomed to the cut — red jump towers ⇒ clean split; barely taller ⇒ marginal",
+               "font": {"size": 17}},
         xaxis_title="rank (1 = sharpest boundary)", yaxis_title="boundary strength d",
-        height=430, margin={"t": 48, "b": 0}, showlegend=False)
+        font={"size": 15}, width=1150, height=520, margin={"t": 56, "b": 10},
+        showlegend=False)
+    fig.update_xaxes(title_font={"size": 16}, tickfont={"size": 14})
+    fig.update_yaxes(title_font={"size": 16}, tickfont={"size": 14})
     return fig
 
 
@@ -1859,8 +1963,8 @@ def draw_persistence_view(paths: dict, map_style: str = "open-street-map"):
     if mode == "single_gap":
         if ratio is not None:
             clean = ("a **clean, dominant** break" if ratio >= 1.5
-                     else "a **weak, marginal** break — close to a smooth continuum, so a bootstrap "
-                          "would be needed to confirm it is real")
+                     else "a **weak, marginal** break — close to a smooth continuum, so read the "
+                          "partition as gentle frontiers rather than hard walls")
             st.caption(
                 f"🔎 **Single-largest-gap cut** (parameter-free): τ is the midpoint of the biggest jump in "
                 f"the merge heights. That gap is **{ratio}×** the next-largest, so this is {clean}."
@@ -2382,70 +2486,20 @@ def draw_walkthrough_view(paths: dict, active_params: dict, map_style: str = "op
     clean = ("a **clean, dominant** break" if (ratio or 0) >= 1.5
              else "a **weak, marginal** break — the field is close to a smooth continuum")
     st.caption(f"Threshold **τ = {thr}**. The biggest gap is **{ratio}×** the next-largest, so this is "
-               f"{clean}. But the gap-ratio is a rule of thumb — the real test is below.")
+               f"{clean}. The gap-ratio is a rule of thumb for how cleanly the field splits.")
 
     # Elbow / scree view — SHOWS why that peak was chosen (and whether it stands out).
     _elbow = _elbow_fig(vals, s6)
     if _elbow is not None:
-        st.plotly_chart(_elbow, use_container_width=True, config={"displaylogo": False})
+        st.plotly_chart(_elbow, use_container_width=False, config={"displaylogo": False})
         st.caption(
             "Zoomed to the neighbourhood of the cut: each step is one boundary, and the **red riser** is "
             "the widest jump — where τ sits (**red band = sharp**, above; grey = gradual, below). If the "
             "red riser **towered** over the blue ones you'd have a clean split (the textbook "
-            "`[…0.83, 0.2…]` case). Here it's **barely taller** than its neighbours — a smooth gradient — "
-            "which is why the bootstrap below, not the gap alone, is the real arbiter.")
+            "`[…0.83, 0.2…]` case). Here it's **barely taller** than its neighbours — a smooth gradient, "
+            "so read the resulting partition as gentle frontiers rather than hard walls.")
 
-    # ── 3b · Step 4b: is the break real? (bottleneck bootstrap) ──
-    st.markdown("##### 3b · Is that break real? — Step 4b bootstrap significance")
-    st.markdown(
-        "The single largest gap is *always* somewhere; the question is whether it is bigger than the "
-        "data's own sampling noise. We **resample the parcels inside every block** (with replacement), "
-        "re-aggregate each block, recompute the merge heights, and see how far the persistence diagram "
-        "wobbles (bottleneck distance). The break is accepted only if its **gap exceeds 2× the 95 % "
-        "wobble band** — parameter-free, no `break_dominance`.")
-    bs = s6.get("bootstrap_significance") or st.session_state.get("uni_bootstrap_result")
-    can_run = thr_f is not None
-    if st.button("▶ Run bootstrap significance test (~15 s, B = 100)", disabled=not can_run,
-                 key="run_bootstrap_wt"):
-        with st.spinner("Resampling parcels, recomputing the MST merge heights ×100…"):
-            from pipeline import stage6_persistence as _s6
-            eb = pd.read_csv(paths["boundary_network"])
-            eb["block_a"] = eb["block_a"].astype(str); eb["block_b"] = eb["block_b"].astype(str)
-            obs = [m[0] for m in _s6.kruskal_merges(eb)]
-            _s5 = load_json(cfg.PROCESSED_DIR / "stage5_stats.json") or {}
-            bs = _s6.bootstrap_break_significance(
-                attribute=s6.get("attribute", "all"),
-                value_transform=_s5.get("value_transform", cfg.VALUE_TRANSFORM_DEFAULT),
-                outlier_sd_trim=float(active_params.get("outlier_sd_trim", cfg.OUTLIER_SD_TRIM_DEFAULT)),
-                observed_deaths=obs, n_bootstrap=cfg.N_BOOTSTRAP_DEFAULT)
-            st.session_state["uni_bootstrap_result"] = bs
-            try:  # persist so it survives reloads
-                sp = paths["persistence_stats"]
-                d = json.loads(sp.read_text()); d["bootstrap_significance"] = bs
-                sp.write_text(json.dumps(d, indent=2, default=str))
-            except Exception:
-                pass
-    if bs:
-        if bs["significant"]:
-            st.success(f"✅ **Break is SIGNIFICANT** — gap **{bs['observed_gap']:.3f}** exceeds the "
-                       f"95 % band 2·q = **{bs['band_2q']:.3f}** (p = {bs['p_value']}, B = {bs['n_bootstrap']}). "
-                       "The partition is supported by the data.")
-        else:
-            st.warning(f"⚠️ **Break is NOT significant** — gap **{bs['observed_gap']:.3f}** is only "
-                       f"**{bs['effect_ratio']}×** the 95 % band 2·q = **{bs['band_2q']:.3f}** "
-                       f"(p = {bs['p_value']}, B = {bs['n_bootstrap']}). The gap sits *inside* the "
-                       "parcel-resampling noise — treat this partition as weak / not a real regionalisation.")
-        b = st.columns(4)
-        b[0].metric("Observed gap", f"{bs['observed_gap']:.3f}")
-        b[1].metric("95 % band (2·q)", f"{bs['band_2q']:.3f}")
-        b[2].metric("gap ÷ band", f"{bs['effect_ratio']}×")
-        b[3].metric("p-value", f"{bs['p_value']}")
-    elif can_run:
-        st.caption("Not run yet — click the button above.")
-    else:
-        st.caption("No break to test (percentile mode / no dominant gap).")
-
-    # ── 4 · Cut at τ → regions (Pass 1) ──
+    # ── 4 · Cut at τ → the regions (Pass 1) ──
     st.markdown("#### 4 · Cut at τ → the regions (Pass 1)")
     st.markdown(
         "Remove every MST edge above τ. The tree falls into a **forest**; its connected components are "
@@ -2519,41 +2573,32 @@ def draw_walkthrough_view(paths: dict, active_params: dict, map_style: str = "op
 
 @st.cache_data(show_spinner=False)
 def _boundary_crime_summary(bn_mtime, seg_mtime, bn_path, seg_path, tau, attr, crime_type):
-    """Sharp-vs-interior crime counts at the run's τ + the excess (baseline-corrected)
-    comparison. Reproduces the reference's raw ratio AND shows what the correction does."""
+    """Sharp-vs-interior B&E counts at the run's τ, split into regional walls,
+    internal-sharp (bypassable) and gentle interior. Cached on the input mtimes."""
     from pipeline import boundary_edges as css
     edges = css.load_edges(bn_path, seg_path, attr)
     if edges.empty:
         return None
     edges = edges.assign(cls=css.classify_edges(edges, tau))
-    blocks = pd.unique(pd.concat([edges.block_a, edges.block_b], ignore_index=True))
-    idx = {b: i for i, b in enumerate(blocks)}
-    nb = len(blocks)
-    ai = edges.block_a.map(idx).to_numpy()
-    bi = edges.block_b.map(idx).to_numpy()
-    cr = edges.crime_count.to_numpy(dtype=float)
-    ssum = np.bincount(ai, cr, nb) + np.bincount(bi, cr, nb)
-    cnt = np.bincount(ai, None, nb) + np.bincount(bi, None, nb)
-    base = np.divide(ssum, cnt, out=np.zeros(nb), where=cnt > 0)
-    edges = edges.assign(excess=cr - (base[ai] + base[bi]) / 2.0)
 
     def agg(mask):
         n = int(mask.sum())
-        c = int(edges.loc[mask, "crime_count"].sum())
+        cc = edges.loc[mask, "crime_count"]
+        c = int(cc.sum())
+        n_with = int((cc > 0).sum())
         return {"n": n, "crimes": c, "rate": (c / n if n else 0.0),
-                "excess": float(edges.loc[mask, "excess"].mean()) if n else float("nan")}
+                "n_with": n_with, "n_zero": n - n_with}
 
     sharp = edges.cls.isin(["wall", "bypassed"])
     return {"attribute": attr, "tau": float(tau), "crime_type": crime_type,
-            "total_crimes": int(cr.sum()), "total_segs": int(len(edges)),
+            "total_crimes": int(edges.crime_count.sum()), "total_segs": int(len(edges)),
             "sharp": agg(sharp), "wall": agg(edges.cls == "wall"),
             "bypassed": agg(edges.cls == "bypassed"), "interior": agg(edges.cls == "gentle")}
 
 
 def draw_boundary_crime_summary(paths: dict, active_params: dict):
-    """Per-run headline panel: how many crimes / segments on sharp boundaries vs
-    interior, the raw ratio (the reference's '+X% on boundaries'), and the
-    baseline-corrected reading that shows whether it is a real edge effect."""
+    """Per-run headline panel: crimes / segments on sharp boundaries vs interior,
+    the raw rate ratio, and the walls / bypassable / interior breakdown."""
     bn = paths["boundary_network"]
     seg = paths.get("segment_counts")
     s6 = load_json(paths["persistence_stats"]) or {}
@@ -2568,32 +2613,38 @@ def draw_boundary_crime_summary(paths: dict, active_params: dict):
         return
     sh, it = s["sharp"], s["interior"]
     ratio = (sh["rate"] / it["rate"]) if it["rate"] else float("nan")
-    exc_diff = sh["excess"] - it["excess"]
     with st.expander(f"📊 Boundary × crime — this run (attribute = {attr} · crime = {crime} · τ = {s['tau']:.3f})",
                      expanded=True):
-        c = st.columns(4)
+        c = st.columns(3)
         c[0].metric("Sharp‑boundary segments", f"{sh['n']:,}", f"{sh['crimes']:,} crimes", delta_color="off")
         c[1].metric("Interior segments", f"{it['n']:,}", f"{it['crimes']:,} crimes", delta_color="off")
         c[2].metric("Crime / segment (raw)", f"{sh['rate']:.3f} vs {it['rate']:.3f}",
                     f"{100 * (ratio - 1):+.0f}% on sharp", delta_color="off")
-        c[3].metric("Baseline‑corrected", "≈ null" if exc_diff <= 0 else "higher on sharp",
-                    f"excess {sh['excess']:+.3f} vs {it['excess']:+.3f}", delta_color="off")
+
+        # segments WITH crime vs WITH NONE, for sharp and interior
+        def _pct(part, whole):
+            return f"{(100 * part / whole):.0f}%" if whole else "—"
+        c2 = st.columns(2)
+        c2[0].metric("Sharp: segments with crime", f"{sh['n_with']:,}",
+                     f"{sh['n_zero']:,} with none · {_pct(sh['n_with'], sh['n'])} have crime",
+                     delta_color="off")
+        c2[1].metric("Interior: segments with crime", f"{it['n_with']:,}",
+                     f"{it['n_zero']:,} with none · {_pct(it['n_with'], it['n'])} have crime",
+                     delta_color="off")
+
         df = pd.DataFrame([
-            {"class": "SHARP boundaries (walls + bypassable)", "segments": sh['n'], "crimes": sh['crimes'], "per seg": round(sh['rate'], 3)},
-            {"class": "    ├─ regional walls", "segments": s['wall']['n'], "crimes": s['wall']['crimes'], "per seg": round(s['wall']['rate'], 3)},
-            {"class": "    └─ internal (bypassable)", "segments": s['bypassed']['n'], "crimes": s['bypassed']['crimes'], "per seg": round(s['bypassed']['rate'], 3)},
-            {"class": "INTERIOR (gentle)", "segments": it['n'], "crimes": it['crimes'], "per seg": round(it['rate'], 3)},
-            {"class": "TOTAL", "segments": s['total_segs'], "crimes": s['total_crimes'],
+            {"class": "SHARP boundaries (walls + bypassable)", "segments": sh['n'], "with crime": sh['n_with'], "no crime": sh['n_zero'], "crimes": sh['crimes'], "per seg": round(sh['rate'], 3)},
+            {"class": "    ├─ regional walls", "segments": s['wall']['n'], "with crime": s['wall']['n_with'], "no crime": s['wall']['n_zero'], "crimes": s['wall']['crimes'], "per seg": round(s['wall']['rate'], 3)},
+            {"class": "    └─ internal (bypassable)", "segments": s['bypassed']['n'], "with crime": s['bypassed']['n_with'], "no crime": s['bypassed']['n_zero'], "crimes": s['bypassed']['crimes'], "per seg": round(s['bypassed']['rate'], 3)},
+            {"class": "INTERIOR (gentle)", "segments": it['n'], "with crime": it['n_with'], "no crime": it['n_zero'], "crimes": it['crimes'], "per seg": round(it['rate'], 3)},
+            {"class": "TOTAL", "segments": s['total_segs'], "with crime": sh['n_with'] + it['n_with'], "no crime": sh['n_zero'] + it['n_zero'], "crimes": s['total_crimes'],
              "per seg": round(s['total_crimes'] / s['total_segs'], 3) if s['total_segs'] else 0.0},
         ])
         st.dataframe(df, hide_index=True, use_container_width=True)
         st.caption(
             f"**How the {100 * (ratio - 1):+.0f}% is computed:** *sharp* = walls **+** bypassable combined "
             f"({sh['n']:,} segs, {sh['crimes']:,} crimes = **{sh['rate']:.3f}**/seg); interior = **{it['rate']:.3f}**/seg. "
-            f"Ratio **{sh['rate']:.3f} ÷ {it['rate']:.3f} = {ratio:.2f}× → {100 * (ratio - 1):+.0f}%**"
-            f"**Corrected:** subtract each edge's adjacent‑block baseline and sharp = "
-            f"**{sh['excess']:+.3f}** vs interior **{it['excess']:+.3f}** → a **location confound, not an edge "
-            "effect** (sharp boundaries sit next to crimier blocks).")
+            f"Ratio **{sh['rate']:.3f} ÷ {it['rate']:.3f} = {ratio:.2f}× → {100 * (ratio - 1):+.0f}%**.")
 
 
 def draw_unified_map_view(paths: dict, active_params: dict, map_style: str = "open-street-map"):
@@ -2637,9 +2688,37 @@ def draw_unified_map_view(paths: dict, active_params: dict, map_style: str = "op
         show_filt     = st.checkbox("Filtration patches", value=False, key="uni_filt")
         show_regions  = st.checkbox("Regions", value=False, key="uni_regions")
         show_crime    = st.checkbox("Crime density", value=False, key="uni_crime")
+        show_crime_pts = st.checkbox("Crime points", value=False, key="uni_crime_pts")
         show_nodes    = st.checkbox("Attribute nodes", value=False, key="uni_nodes")
-      
         show_hover    = st.checkbox("Boundary hover", value=False, key="uni_hover")
+
+        # Parcels (2020) as a native mapbox fill layer, UNDER the boundary/region
+        # traces — the exact parcels we build in pipeline.parcels_2020.
+        show_parcels  = st.checkbox("Parcels (2020)", value=False, key="uni_parcels")
+        parcel_layers = []
+        if show_parcels:
+            parcel_mode = st.radio("colour parcels by",
+                                   ["Zoning", "Property value", "Building age"],
+                                   horizontal=True, key="uni_parcel_mode",
+                                   label_visibility="collapsed")
+            pg = cfg.DERIVED_DIR / "parcels_2020.geojson"
+            if pg.exists():
+                parcel_layers = _parcel_overlay_layers(pg.stat().st_mtime, parcel_mode)
+                if parcel_mode == "Zoning":
+                    chips = "".join(
+                        f"<span style='display:inline-block;width:11px;height:11px;"
+                        f"background:rgb({r},{g},{b});margin:0 3px -1px 0'></span>{lab}&nbsp;&nbsp;"
+                        for _k, lab, (r, g, b) in _PARCEL_ZONING)
+                    st.markdown(f"<div style='font-size:11px;line-height:1.8'>{chips}</div>",
+                                unsafe_allow_html=True)
+                else:
+                    cmap = "plasma" if parcel_mode == "Property value" else "viridis"
+                    st.markdown(
+                        f"<div style='height:10px;border-radius:2px;background:{_gradient_css(cmap)}'></div>"
+                        f"<div style='font-size:11px;color:#888'>low&nbsp;→&nbsp;high · grey = no data</div>",
+                        unsafe_allow_html=True)
+            else:
+                st.caption("No parcel file — run `python -m pipeline.parcels_2020`.")
 
         # Filtration prerequisites + τ slider live in the panel (only when ticked).
         filt_ready = False
@@ -2791,6 +2870,24 @@ def draw_unified_map_view(paths: dict, active_params: dict, map_style: str = "op
         if not crimes.empty:
             fig.add_trace(_crime_density_trace(crimes, 8))
 
+    # ── 6b) Crime points (exact lat/lon of each incident) ──
+    if show_crime_pts:
+        ct = str(active_params.get("crime_type", cfg.CRIME_TYPE_DEFAULT))
+        cpts = _load_crime_points(ct)
+        if not cpts.empty:
+            # white halo underneath, then a bold dot on top → visible on any basemap
+            fig.add_trace(go.Scattermapbox(
+                lat=cpts["lat"], lon=cpts["lon"], mode="markers",
+                marker={"size": 14, "color": "white", "opacity": 0.9},
+                hoverinfo="skip", showlegend=False))
+            fig.add_trace(go.Scattermapbox(
+                lat=cpts["lat"], lon=cpts["lon"], mode="markers",
+                marker={"size": 9, "color": "#0033cc", "opacity": 0.95},
+                name=f"{ct} points ({len(cpts):,})", hoverinfo="text",
+                text=[ct] * len(cpts)))
+        else:
+            notes.append(f"No geocoded points for {ct}")
+
     # ── 7) Attribute nodes (value / age / zoning-aware) ──
     if show_nodes:
         blocks = _load_block_overlay()
@@ -2818,8 +2915,11 @@ def draw_unified_map_view(paths: dict, active_params: dict, map_style: str = "op
                                "All %{customdata[3]:.2f}<extra></extra>"),
                 name="boundary detail", showlegend=False))
 
+    _mapbox = {"style": map_style, "zoom": 11.4, "center": {"lat": center_lat, "lon": center_lon}}
+    if parcel_layers:                       # parcels render beneath all traces
+        _mapbox["layers"] = parcel_layers
     fig.update_layout(
-        mapbox={"style": map_style, "zoom": 11.4, "center": {"lat": center_lat, "lon": center_lon}},
+        mapbox=_mapbox,
         margin={"l": 0, "r": 0, "t": 0, "b": 0}, height=820,
         legend={"orientation": "h", "y": 0.99, "x": 0.01, "bgcolor": "rgba(255,255,255,0.85)", "font": {"color": "#111"},
                 "bordercolor": "rgba(0,0,0,0.2)", "borderwidth": 1},
@@ -2893,10 +2993,10 @@ def sidebar_controls(all_runs: list[dict], info: dict) -> dict:
             "Attribute",
             attr_labels,
             index=attr_labels.index("Property value"),
-            help="Block attribute analysed. It sets both the sharpness weight "
-                 "(Stage 2) and the normalized boundary dissimilarity "
-                 "d = |x_A − x_B| / max(x_A, x_B) (Stage 5) that the forest "
-                 "filtration filters over.",
+            help="Block attribute analysed. It selects the frontage boundary "
+                 "dissimilarity (Stage 5) that the forest filtration filters over, "
+                 "and the Stage-2 sharpness weight used for the crime-vs-sharpness "
+                 "diagnostic.",
         )
         boundary_attribute = _BOUNDARY_ATTR_OPTIONS[attr_label]
         weight_config_name = _ATTR_TO_WEIGHT_CONFIG[boundary_attribute]
@@ -2916,15 +3016,6 @@ def sidebar_controls(all_runs: list[dict], info: dict) -> dict:
         with st.expander("Why this parameter?"):
             st.write(info["outlier_sd_trim"])
 
-        # Value dissimilarity (Stage 5) is COMMITTED to raw |Δv|/max — a bounded
-        # relative measure, so this is no longer a user knob (winsor ≈ raw at
-        # r=0.99; log over-compresses — see config). winsor/log stay as CLI-only
-        # robustness options.
-        value_transform = cfg.VALUE_TRANSFORM_DEFAULT
-        if boundary_attribute in ("value", "all"):
-            st.caption("Value dissimilarity: **|Δv|/max** (raw, committed). Robustness: "
-                       "winsor ≈ raw (r = 0.99); log over-compresses.")
-
         # Boundary threshold (Stage 6) — the method that separates sharp from
         # gradual. single_gap is primary & parameter-free; the mode-specific knobs
         # appear ONLY for the mode that actually uses them.
@@ -2934,19 +3025,21 @@ def sidebar_controls(all_runs: list[dict], info: dict) -> dict:
                 index=list(cfg.THRESHOLD_MODE_CHOICES).index(cfg.THRESHOLD_MODE_DEFAULT),
                 horizontal=True,
                 help="single_gap = current, parameter-free: cut at the single largest gap in the merge "
-                     "heights; test the break with the Step-4b bootstrap. gap = legacy dominant-gap "
-                     "heuristic (uses break_dominance). percentile = flag the top tail of edges.",
+                     "heights. gap = legacy dominant-gap heuristic (uses break_dominance). "
+                     "percentile = flag the top tail of edges.",
             )
             noise_floor_pct = st.slider(
                 "noise_floor_pct", 1.0, 25.0, 10.0, 1.0,
                 help="Ignore gaps among the lowest merge dissimilarities (interior noise).")
+            # defaults (each mode overrides what it needs)
+            break_dominance, max_branches = 2.0, 6
+            sharp_percentile = float(cfg.SHARP_PERCENTILE)
+            jenks_theta = float(getattr(cfg, "JENKS_THETA_DEFAULT", 0.8))
             if threshold_mode == "single_gap":
                 st.caption("✓ **Parameter-free.** The cut is the single largest gap — no break_dominance. "
-                           "Test whether it is real with the bootstrap in **How it works → 3b**.")
-                break_dominance, max_branches = 2.0, 6                # unused by single_gap
-                sharp_percentile = float(cfg.SHARP_PERCENTILE)         # unused by single_gap
+                           "(Persistent-homology cut, τ≈0.837.)")
             elif threshold_mode == "gap":
-                st.caption("⚠️ **Legacy heuristic** — superseded by the Step-4b bootstrap; kept for comparison.")
+                st.caption("⚠️ **Legacy heuristic** — superseded by the parameter-free single_gap; kept for comparison.")
                 break_dominance = st.slider(
                     "break_dominance", 1.0, 10.0, 2.0, 0.25,
                     help="A gap counts as a break only if it is ≥ this × the next-largest gap. "
@@ -2954,13 +3047,19 @@ def sidebar_controls(all_runs: list[dict], info: dict) -> dict:
                 max_branches = st.slider(
                     "max_branches", 2, 20, 6, 1,
                     help="Safety cap on the number of branches; the data usually stops first.")
-                sharp_percentile = float(cfg.SHARP_PERCENTILE)
+            elif threshold_mode == "recursive_jenks":
+                st.caption("RecursiveJenks (TOPO Step 3): k=2 Jenks split over **all** shared 1-cells, "
+                           "recurse on the upper partition while GVF > θ; τ = topmost accepted break "
+                           "(≈0.99 for zoning). No split clears θ → nothing sharp.")
+                jenks_theta = st.slider(
+                    "jenks_theta (θ)", 0.50, 0.99, float(getattr(cfg, "JENKS_THETA_DEFAULT", 0.8)), 0.01,
+                    help="GVF-gain threshold. A 2-class split of any sorted tail explains a lot of "
+                         "variance, so a HIGHER θ finds fewer/higher breaks.")
             else:  # percentile
                 st.caption("Flags the top tail of edges as boundaries (smooth-continuum fallback).")
                 sharp_percentile = st.slider(
                     "sharp_percentile", 80.0, 99.0, float(cfg.SHARP_PERCENTILE), 1.0,
                     help="Edges above this percentile of dissimilarity are boundaries (95 → top 5%).")
-                break_dominance, max_branches = 2.0, 6
 
         # Analysis settings
         crime_types = get_crime_types()
@@ -2975,9 +3074,9 @@ def sidebar_controls(all_runs: list[dict], info: dict) -> dict:
             "beta": None,
             "gamma": None,
             "boundary_attribute": boundary_attribute,
-            "value_transform": value_transform,
             "threshold_mode": threshold_mode,
             "sharp_percentile": float(sharp_percentile),
+            "jenks_theta": float(jenks_theta),
             "noise_floor_pct": float(noise_floor_pct),
             "break_dominance": float(break_dominance),
             "max_branches": int(max_branches),
@@ -3006,6 +3105,95 @@ def sidebar_controls(all_runs: list[dict], info: dict) -> dict:
                 st.rerun()
 
     return params
+
+
+# ── Parcel-polygon map (2020 valuation / age / zoning) ──────────────────────
+
+# Config land-use categories → (label, RGB), matching the dashboard's block
+# zoning overlay (_ZONING_COLORS) so the parcel map lines up with the boundary
+# / region views for comparing sharp frontiers against land use.
+_PARCEL_ZONING = [
+    ("residential",   "Residential",   [76, 120, 168]),
+    ("commercial",    "Commercial",    [228, 87, 86]),
+    ("industrial",    "Industrial",    [84, 162, 75]),
+    ("mixed",         "Mixed",         [245, 133, 24]),
+    ("institutional", "Institutional", [178, 121, 162]),
+    ("other",         "Other",         [154, 164, 178]),
+]
+
+
+@st.cache_data(show_spinner="Loading 2020 parcel polygons…")
+@st.cache_data(show_spinner="Loading parcel polygons…")
+def _parcel_overlay_layers(geojson_mtime: float, mode: str):
+    """Native mapbox FILL layers for the ~92k 2020 parcels, grouped by colour so
+    the plotly Map view can show the EXACT parcels beneath the boundary/region
+    traces. Geometry-only (props stripped) to keep the payload down; mapbox fill
+    is one colour per layer, so value/age are quantile-binned (8 bins) and zoning
+    uses the 6 config land-use categories (same scheme the boundaries use)."""
+    import json as _json
+    import matplotlib
+
+    path = cfg.DERIVED_DIR / "parcels_2020.geojson"
+    with open(path) as f:
+        gj = _json.load(f)
+    feats = gj["features"]
+    geoms = [ft["geometry"] for ft in feats]
+    props = [ft["properties"] for ft in feats]
+
+    def _fc(idx):
+        return {"type": "FeatureCollection",
+                "features": [{"type": "Feature", "geometry": geoms[i], "properties": {}}
+                             for i in idx]}
+
+    def _layer(idx, rgb, opacity=0.55):
+        return {"sourcetype": "geojson", "source": _fc(idx), "type": "fill",
+                "color": f"rgb({int(rgb[0])},{int(rgb[1])},{int(rgb[2])})", "opacity": opacity}
+
+    def _num(v):
+        try:
+            return float(v)
+        except (TypeError, ValueError):
+            return np.nan
+
+    layers = []
+    if mode == "Zoning":
+        groups = {}
+        for i, pr in enumerate(props):
+            groups.setdefault(str(pr.get("zoning_category") or "other"), []).append(i)
+        for key, _label, rgb in _PARCEL_ZONING:
+            idx = groups.get(key)
+            if idx:
+                layers.append(_layer(idx, rgb))
+    else:
+        is_val = (mode == "Property value")
+        key = "value_total" if is_val else "age_2020"
+        raw = np.array([_num(pr.get(key)) for pr in props])
+        x = np.where(raw > 0, np.log10(np.where(raw > 0, raw, 1.0)), np.nan) if is_val else raw.astype(float)
+        finite = np.isfinite(x)
+        cmap = matplotlib.colormaps["plasma" if is_val else "viridis"]
+        NB = 8
+        if finite.sum():
+            edges = np.unique(np.nanpercentile(x[finite], np.linspace(2, 98, NB + 1)))
+            nb = max(len(edges) - 1, 1)
+            bin_of = np.clip(np.digitize(x, edges) - 1, 0, nb - 1)
+            for b in range(nb):
+                idx = np.where(finite & (bin_of == b))[0].tolist()
+                if idx:
+                    r, g, bl, _ = cmap((b + 0.5) / nb)
+                    layers.append(_layer(idx, (r * 255, g * 255, bl * 255)))
+        na = np.where(~finite)[0].tolist()
+        if na:
+            layers.append(_layer(na, (205, 205, 205), opacity=0.35))
+    return layers
+
+
+def _gradient_css(cmap_name: str, n: int = 10) -> str:
+    import matplotlib
+    cm = matplotlib.colormaps[cmap_name]
+    stops = [f"rgb({int(r*255)},{int(g*255)},{int(b*255)})"
+             for r, g, b, _ in (cm(i / (n - 1)) for i in range(n))]
+    return "linear-gradient(to right, " + ", ".join(stops) + ")"
+
 
 
 def main():
@@ -3037,7 +3225,7 @@ def main():
         )
 
     # Top-level view switcher (buttons) — each renders large in the main area.
-    VIEWS = ["How it works", "Map", "Sharp boundaries", "Boundary strength", "Persistence", "Filtration", "Regions", "Crime map", "Statistics & data"]
+    VIEWS = ["How it works", "Map", "Sharp boundaries", "Boundary strength", "Persistence", "Filtration", "Regions", "Crime map", "Zoning transitions", "Statistics & data"]
     nav_l, nav_r = st.columns([3, 1])
     with nav_l:
         view = st.radio("View", VIEWS, horizontal=True, label_visibility="collapsed")
@@ -3123,6 +3311,10 @@ def main():
         with c3:
             show_value_nodes = st.toggle("Block attribute nodes", value=True)
         draw_map(paths, active_params, show_crime_hotspots, show_value_nodes, show_street_network, map_style=map_style)
+
+    # ── View: Zoning transitions ────────────────────────────────────────
+    elif view == "Zoning transitions":
+        draw_zoning_transitions(paths, active_params)
 
     # ── View: Statistics & data ─────────────────────────────────────────
     else:

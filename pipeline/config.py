@@ -42,6 +42,7 @@ RAW_FILES = {
     "segments":     ["segments.csv"],
     "junctions":    ["junctions.csv"],
     "property_tax": ["property_tax.csv", "property-tax-report.csv"],
+    "parcel_polygons": ["property-parcel-polygons.csv"],
     "crime":        ["crime_data.csv", "crimedata_csv_AllNeighbourhoods_2020.csv"],
 }
 
@@ -146,9 +147,13 @@ WINSOR_PCT = 98.0
 #   "percentile" — the top (100 - SHARP_PERCENTILE)% of edges are boundaries.
 #                  Use when transitions are gradual but the high-d *tail* is
 #                  still meaningful (Vancouver's value field — see §audit).
+#   "recursive_jenks" — RecursiveJenks (TOPO Step 3): k=2 Jenks split on ALL
+#                  shared 1-cells, recurse on the upper partition while GVF > θ;
+#                  τ = the topmost accepted break. No break above θ → nothing sharp.
 THRESHOLD_MODE_DEFAULT = "single_gap"
-THRESHOLD_MODE_CHOICES = ("single_gap", "gap", "percentile")
+THRESHOLD_MODE_CHOICES = ("single_gap", "gap", "percentile", "recursive_jenks")
 SHARP_PERCENTILE = 95.0
+JENKS_THETA_DEFAULT = 0.8      # GVF-gain threshold for RecursiveJenks
 
 # ── Bootstrap significance for the break (Stage 6, Step 4b) ──────────────
 # Parameter-free replacement for break_dominance. Resample the PARCELS within

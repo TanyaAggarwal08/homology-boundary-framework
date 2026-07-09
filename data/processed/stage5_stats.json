@@ -1,10 +1,10 @@
 {
   "attribute": "zoning",
-  "value_transform": "raw",
-  "n_edges": 9299,
-  "n_skipped_missing_attrs": 262,
+  "source": "frontage",
+  "n_segments": 9943,
+  "n_edges": 9102,
   "boundary_strength_min": 0.0,
-  "boundary_strength_mean": 0.18032565706302753,
+  "boundary_strength_mean": 0.12010792780795933,
   "boundary_strength_median": 0.0,
-  "boundary_strength_max": 1.0
+  "boundary_strength_max": 1.0000000000000002
 }

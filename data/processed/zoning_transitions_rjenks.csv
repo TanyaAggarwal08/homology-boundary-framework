@@ -1,0 +1,10 @@
+transition,n_segments,share_of_sharp_pct,crimes,crime_per_segment,reliable
+commercial ↔ mixed,116,16.7,168,1.448,True
+industrial ↔ mixed,33,4.7,19,0.576,True
+commercial ↔ residential,112,16.1,49,0.438,True
+industrial ↔ residential,75,10.8,28,0.373,True
+mixed ↔ residential,314,45.1,114,0.363,True
+commercial ↔ industrial,28,4.0,10,0.357,True
+industrial ↔ institutional,2,0.3,14,7.0,False
+commercial ↔ institutional,6,0.9,18,3.0,False
+institutional ↔ mixed,10,1.4,12,1.2,False

@@ -1,0 +1,26 @@
+{
+  "zoning_classes": [
+    "residential",
+    "commercial",
+    "industrial",
+    "mixed",
+    "institutional",
+    "other"
+  ],
+  "front_buffer_m": 16.0,
+  "min_front_m": 3.0,
+  "weighting": "frontage_length",
+  "n_parcels_used": 92639,
+  "n_frontage_pairs": 110490,
+  "n_segments_total": 10513,
+  "n_adjacency_segments": 9943,
+  "n_both_sides_have_parcels": 9431,
+  "pct_both_sides": 94.9,
+  "n_sides_recovered_adaptive": 565,
+  "front_buffer_max_m": 40.0,
+  "median_frontlen_per_side": 83.8,
+  "median_d_value": 0.2397,
+  "median_d_age": 0.2585,
+  "median_d_zoning": 0.0,
+  "median_d_all": 0.2107
+}

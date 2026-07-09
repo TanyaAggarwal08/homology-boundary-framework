@@ -1,0 +1,50 @@
+group,sd,n_segments,total_crimes,mean_crime_per_seg
+overall,-3,13833,7672,0.5546
+overall,-2,8481,5333,0.6288
+overall,-1,3323,2167,0.6521
+overall,0,689,412,0.598
+overall,1,2840,1796,0.6324
+overall,2,6607,3991,0.6041
+overall,3,10195,5901,0.5788
+commercial ↔ industrial,-3,410,310,0.7561
+commercial ↔ industrial,-2,270,241,0.8926
+commercial ↔ industrial,-1,121,92,0.7603
+commercial ↔ industrial,0,28,10,0.3571
+commercial ↔ industrial,1,132,141,1.0682
+commercial ↔ industrial,2,303,269,0.8878
+commercial ↔ industrial,3,447,378,0.8456
+commercial ↔ mixed,-3,1540,2102,1.3649
+commercial ↔ mixed,-2,976,1464,1.5
+commercial ↔ mixed,-1,410,625,1.5244
+commercial ↔ mixed,0,116,168,1.4483
+commercial ↔ mixed,1,457,606,1.326
+commercial ↔ mixed,2,1076,1232,1.145
+commercial ↔ mixed,3,1750,1998,1.1417
+commercial ↔ residential,-3,1564,721,0.461
+commercial ↔ residential,-2,960,606,0.6312
+commercial ↔ residential,-1,399,265,0.6642
+commercial ↔ residential,0,112,49,0.4375
+commercial ↔ residential,1,437,237,0.5423
+commercial ↔ residential,2,1019,496,0.4868
+commercial ↔ residential,3,1526,679,0.445
+industrial ↔ mixed,-3,636,298,0.4686
+industrial ↔ mixed,-2,392,254,0.648
+industrial ↔ mixed,-1,145,71,0.4897
+industrial ↔ mixed,0,33,19,0.5758
+industrial ↔ mixed,1,151,108,0.7152
+industrial ↔ mixed,2,363,242,0.6667
+industrial ↔ mixed,3,565,344,0.6088
+industrial ↔ residential,-3,1261,729,0.5781
+industrial ↔ residential,-2,700,473,0.6757
+industrial ↔ residential,-1,295,157,0.5322
+industrial ↔ residential,0,75,28,0.3733
+industrial ↔ residential,1,283,105,0.371
+industrial ↔ residential,2,604,278,0.4603
+industrial ↔ residential,3,867,433,0.4994
+mixed ↔ residential,-3,8244,3101,0.3762
+mixed ↔ residential,-2,5089,2058,0.4044
+mixed ↔ residential,-1,1914,821,0.4289
+mixed ↔ residential,0,313,112,0.3578
+mixed ↔ residential,1,1322,490,0.3707
+mixed ↔ residential,2,3117,1178,0.3779
+mixed ↔ residential,3,4851,1744,0.3595

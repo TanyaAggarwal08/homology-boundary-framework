@@ -494,6 +494,7 @@ def run(
     max_branches: int = 6,
     threshold_mode: str = None,
     sharp_percentile: float = None,
+    jenks_theta: float = None,
     bootstrap: bool = None,
     n_bootstrap: int = None,
     bootstrap_alpha: float = None,
@@ -512,6 +513,8 @@ def run(
         raise ValueError(f"threshold_mode must be one of {cfg.THRESHOLD_MODE_CHOICES}")
     if sharp_percentile is None:
         sharp_percentile = cfg.SHARP_PERCENTILE
+    if jenks_theta is None:
+        jenks_theta = getattr(cfg, "JENKS_THETA_DEFAULT", 0.8)
     PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
 
     edges = pd.read_csv(PROCESSED_DIR / "boundary_network.csv")
@@ -545,6 +548,15 @@ def run(
             max_breaks=max_branches - 1,
         )
     breaks = nb["breaks"]
+
+    # RecursiveJenks (TOPO Step 3): breaks come from a k=2 Jenks recursion over
+    # ALL shared 1-cells (not the MST merge subsequence). Override `breaks` so the
+    # forest branches AND the sharp cut both use the RecursiveJenks partition.
+    if threshold_mode == "recursive_jenks":
+        from pipeline import recursive_jenks as _rjk
+        _recs = _rjk.recursive_jenks(edges["boundary_strength"].to_numpy(dtype=float),
+                                     theta=float(jenks_theta))
+        breaks = _rjk.accepted_breaks(_recs)          # [] when no split clears θ
 
     # Step 4b — branch terminals (interior merges silent).
     branch_records = branch_terminals(merges, breaks)
