@@ -1578,6 +1578,20 @@ def _persist_breaks_fig(diag: pd.DataFrame, stats: dict) -> go.Figure:
     return fig
 
 
+def _paper_theme(fig):
+    """White background + black text + light gridlines, so the two threshold
+    figures export cleanly for the paper (the dashboard's dark template gives
+    white text on transparent, which is invisible when saved onto white)."""
+    fig.update_layout(paper_bgcolor="white", plot_bgcolor="white",
+                      font={"color": "#111111"}, title_font_color="#111111",
+                      legend_font_color="#111111")
+    axis = dict(gridcolor="#e9e9e9", zerolinecolor="#cccccc", linecolor="#333333",
+                tickcolor="#333333", title_font_color="#111111", tickfont_color="#111111")
+    fig.update_xaxes(**axis)
+    fig.update_yaxes(**axis)
+    return fig
+
+
 def _gap_bar_fig(values, stats: dict, top_n: int = 20):
     """Bar chart of the gap sizes between consecutive sorted boundary values.
 
@@ -1611,7 +1625,7 @@ def _gap_bar_fig(values, stats: dict, top_n: int = 20):
     bar_text = [f"Δd={g[i]:.4f}" if i < 5 else "" for i in range(len(g))]
     fig = go.Figure(go.Bar(
         x=list(range(1, len(g) + 1)), y=g, marker_color=colors,
-        text=bar_text, textposition="outside", textfont={"size": 11},
+        text=bar_text, textposition="outside", textfont={"size": 11, "color": "#111111"},
         customdata=np.stack([cand_thr, s[order], s[order + 1]], axis=-1),
         hovertemplate=("jump #%{x}: Δd = %{y:.4f}<br>between d=%{customdata[1]:.3f} and "
                        "d=%{customdata[2]:.3f}<br>→ would cut at τ=%{customdata[0]:.3f}<extra></extra>"),
@@ -1637,6 +1651,7 @@ def _gap_bar_fig(values, stats: dict, top_n: int = 20):
         yaxis_title="jump size  Δd", height=520, margin={"t": 50, "b": 0},
         showlegend=False,
     )
+    _paper_theme(fig)
     return fig, cand
 
 
@@ -1699,6 +1714,7 @@ def _elbow_fig(values, stats, window: int = 26):
         showlegend=False)
     fig.update_xaxes(title_font={"size": 16}, tickfont={"size": 14})
     fig.update_yaxes(title_font={"size": 16}, tickfont={"size": 14})
+    _paper_theme(fig)
     return fig
 
 

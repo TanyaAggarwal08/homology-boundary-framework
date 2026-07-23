@@ -25,7 +25,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from distance_profile import build, CATS, K  # reuse the exact contribution builder
+from distance_profile import (build, CATS, K, _pair_frontage, _canon,
+                              PROC)  # reuse the exact contribution builder
 
 OUT = Path(__file__).resolve().parent
 
@@ -57,19 +58,41 @@ def _boot_band(vals, rng, n_boot=N_BOOT):
     return float(vals.mean()), float(np.percentile(means, 2.5)), float(np.percentile(means, 97.5))
 
 
+def _sharp_totals(classified_csv):
+    """True count of ALL sharp edges of each transition type — including edges the
+    signed profile can't orient (equal-intensity frontage on both sides). This is
+    the number the sharp transition TABLE reports; `n_boundaries` (orientable seam
+    count) can be 1–2 lower per type. Reconciles the 332-vs-333 discrepancy."""
+    fr = _pair_frontage()
+    bc = pd.read_csv(PROC / classified_csv)
+    sharp = bc[bc["is_sharp"].astype(bool)]
+    totals = {}
+    for row in sharp.itertuples(index=False):
+        p = _canon(row.block_a, row.block_b)
+        f = fr.get(p)
+        if f is None:
+            continue
+        t = " ↔ ".join(sorted((f["dom0"], f["dom1"])))
+        totals[t] = totals.get(t, 0) + 1
+    return totals
+
+
 def bytype(classified_csv="boundary_classified.csv"):
     cdf = build(classified_csv)
     rng = np.random.default_rng(BOOT_SEED)
+    totals = _sharp_totals(classified_csv)
 
     rows = []
     for t in PLOT_TRANSITIONS:
         sub = cdf[cdf.transition == t]
-        nb = sub[sub.sd == 0].pair.nunique()             # #sharp boundaries of this type
+        nb = sub[sub.sd == 0].pair.nunique()             # orientable seam boundaries of this type
+        n_total = totals.get(t, nb)                      # ALL sharp edges of this type (table count)
         for sd in range(-K, K + 1):
             band = sub[sub.sd == sd]
             n = len(band)                                # segment-observations underlying this point
             mean, lo, hi = _boot_band(band["crime"].to_numpy(), rng)
-            rows.append({"transition": t, "n_boundaries": nb, "sd": sd, "n_seg": n,
+            rows.append({"transition": t, "n_boundaries": nb, "n_sharp_total": n_total,
+                         "sd": sd, "n_seg": n,
                          "mean_crime_per_seg": round(mean, 4) if n else np.nan,
                          "ci_lo": round(lo, 4) if n else np.nan,
                          "ci_hi": round(hi, 4) if n else np.nan})
@@ -96,30 +119,33 @@ def _figure(band_df, lu, suffix="_bytype", title_tag=""):
                                    sharex=True, gridspec_kw={"hspace": 0.08})
 
     ax1.axvline(0, color="#bbb", lw=1, zorder=0)
+    omitted = 0
     for t in PLOT_TRANSITIONS:
         sub = band_df[band_df.transition == t].sort_values("sd")
-        solid = sub[sub.n_seg >= MIN_BAND_N]
         col = LINECOL[t]
-        nb = int(sub["n_boundaries"].iloc[0])
+        nb = int(sub["n_boundaries"].iloc[0])                 # orientable (plotted)
+        n_total = int(sub["n_sharp_total"].iloc[0])           # all sharp edges (table count)
+        omitted += n_total - nb
         # confidence band
         ax1.fill_between(sub.sd, sub.ci_lo, sub.ci_hi, color=col, alpha=0.18, zorder=1)
-        # mean line
+        # mean line — legend shows the true sharp-edge count (n_total)
         ax1.plot(sub.sd, sub.mean_crime_per_seg, "-o", color=col, lw=2.2,
-                 label=f"{t}  (n={nb})", zorder=3, markersize=5)
-        # flag thin bands (drawn hollow)
-        thin = sub[sub.n_seg < MIN_BAND_N]
-        if len(thin):
-            ax1.plot(thin.sd, thin.mean_crime_per_seg, "o", mfc="white", mec=col,
-                     mew=1.4, markersize=7, zorder=4)
+                 label=f"{t}  (n={n_total})", zorder=3, markersize=5)
 
     ax1.set_ylabel("Break-and-Enter per segment")
     ax1.set_title(f"Crime cross-section by transition type, with 95% bootstrap bands{title_tag}",
                   fontsize=11, fontweight="bold")
-    ax1.legend(fontsize=9, frameon=False, loc="upper right", title="hollow point = band n<10")
+    ax1.legend(fontsize=9, frameon=False, loc="upper right")
     ax1.text(0.01, 0.02, "← commercial / intense side", transform=ax1.transAxes,
              ha="left", va="bottom", fontsize=8, color="#e45756")
     ax1.text(0.99, 0.02, "residential side →", transform=ax1.transAxes,
              ha="right", va="bottom", fontsize=8, color="#4c78a8")
+    if omitted:
+        ax1.text(0.015, 0.97,
+                 f"n = all sharp boundaries of each type\n({omitted} equal-intensity "
+                 f"edge{'s' if omitted != 1 else ''} omitted from the signed profile)",
+                 transform=ax1.transAxes, ha="left", va="top", fontsize=6.5,
+                 color="#888", linespacing=1.3)
 
     lu = lu.sort_values("sd")
     bottom = np.zeros(len(lu))

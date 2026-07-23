@@ -1,2 +1,11 @@
-actual_code/
+# Large / external data (not versioned)
 raw_data/
+graphify-out/
+
+# macOS junk (AppleDouble twins from exFAT, Finder metadata)
+._*
+.DS_Store
+
+# Python bytecode caches
+__pycache__/
+*.pyc
